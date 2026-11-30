@@ -3,104 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Brain Breaks</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      color: white;
-      overflow: hidden;
-      /* Soft, soothing color palette */
-      background: linear-gradient(-45deg, #a1c4fd, #c2e9fb, #d4fc79, #96e6a1);
-      background-size: 400% 400%;
-      animation: gradientShift 18s ease infinite;
-    }
-
-    /* Smooth, slow background color transition */
-    @keyframes gradientShift {
-      0% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-      100% {
-        background-position: 0% 50%;
-      }
-    }
-
-    /* Gentle floating bubbles in the background */
-    .bubbles {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .bubbles span {
-      position: absolute;
-      bottom: -100px;
-      background: rgba(255, 255, 255, 0.25);
-      border-radius: 50%;
-      animation: floatUp 20s linear infinite;
-    }
-
-    .bubbles span:nth-child(1) { left: 10%; width: 60px; height: 60px; animation-duration: 16s; }
-    .bubbles span:nth-child(2) { left: 30%; width: 90px; height: 90px; animation-duration: 22s; animation-delay: 2s; }
-    .bubbles span:nth-child(3) { left: 55%; width: 45px; height: 45px; animation-duration: 14s; animation-delay: 4s; }
-    .bubbles span:nth-child(4) { left: 75%; width: 110px; height: 110px; animation-duration: 25s; animation-delay: 1s; }
-    .bubbles span:nth-child(5) { left: 90%; width: 50px; height: 50px; animation-duration: 18s; animation-delay: 5s; }
-
-    @keyframes floatUp {
-      0% {
-        transform: translateY(0) scale(1);
-        opacity: 0.7;
-      }
-      100% {
-        transform: translateY(-120vh) scale(1.2);
-        opacity: 0;
-      }
-    }
-
-    /* Optional frosted-glass card for your website content */
-    .content-box {
-      position: relative;
-      z-index: 1;
-      background: rgba(255, 255, 255, 0.25);
-      backdrop-filter: blur(10px);
-      padding: 40px 60px;
-      border-radius: 24px;
-      text-align: center;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-      color: #1f2937;
-    }
-  </style>
+  <title>Brain Break Hub</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div class="bubbles">
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
+  <div class="bg-bubbles">
+    <span></span><span></span><span></span><span></span><span></span>
   </div>
 
-  <div class="content-box">
-    <h1>Brain Breaks</h1>
-    <p>Enkoy</p>  
+  <div class="container">
+    <h1>Brain Break Hub</h1>
+    <p class="subtitle">Choose an activity below to relax and reset your mind.</p>
+
+    <div class="menu-links">
+      <a href="bubbles.html" class="menu-btn">🫧 Bubble Pop</a>
+      <a href="memory.html" class="menu-btn">🌿 Zen Match</a>
+      <a href="doodle.html" class="menu-btn">🎨 Doodle Pad</a>
+    </div>
   </div>
 
 </body>
