@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zen Match - Brain Break</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    .card {
+      width: 65px;
+      height: 65px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.8rem;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s ease, background 0.2s ease;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .card.hidden span {
+      display: none;
+    }
+
+    .card.matched {
+      background: rgba(150, 230, 161, 0.7);
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-bubbles">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <div class="container">
+    <h1>🌿 Zen Match</h1>
+    <p class="subtitle" id="memory-status">Find all matching nature pairs!</p>
+
+    <div class="memory-grid" id="memory-grid"></div>
+    <button class="action-btn" onclick="initMemoryGame()">New Game</button>
+    <a href="index.html" class="back-link">← Back to Hub</a>
+  </div>
+
+  <script>
+    const emojis = ['🌿', '🌸', '🌊', '☀️', '🦋', '🍀'];
+    let cards = [];
+    let flipped = [];
+    let matchedCount = 0;
+
+    function initMemoryGame() {
+      const grid = document.getElementById('memory-grid');
+      const status = document.getElementById('memory-status');
+      grid.innerHTML = '';
+      status.textContent = 'Find all matching nature pairs!';
+      flipped = [];
+      matchedCount = 0;
+
+      cards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+
+      cards.forEach((emoji) => {
+        const card = document.createElement('div');
+        card.className = 'card hidden';
+        card.innerHTML = `<span>${emoji}</span>`;
+        card.onclick = () => flipCard(card, emoji);
+        grid.appendChild(card);
+      });
+    }
+
+    function flipCard(card, emoji) {
+      if (flipped.length >= 2 || !card.classList.contains('hidden') || card.classList.contains('matched')) return;
+
+      card.classList.remove('hidden');
+      flipped.push({ card, emoji });
+
+      if (flipped.length === 2) {
+        const [first, second] = flipped;
+        if (first.emoji === second.emoji) {
+          first.card.classList.add('matched');
+          second.card.classList.add('matched');
+          flipped = [];
+          matchedCount += 2;
+          if (matchedCount === cards.length) {
+            document.getElementById('memory-status').textContent = '🎉 Nice job! All pairs matched.';
+          }
+        } else {
+          setTimeout(() => {
+            first.card.classList.add('hidden');
+            second.card.classList.add('hidden');
+            flipped = [];
+          }, 700);
+        }
+      }
+    }
+    initMemoryGame();
+  </script>
+
+</body>
+</html>
