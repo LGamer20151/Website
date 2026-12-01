@@ -2,274 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>3D Obby</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 15-Stage Obby</title>
 <style>
  body { margin: 0; overflow: hidden; background: #0284c7; font-family: sans-serif; user-select: none; }
  canvas { display: block; }
- #ui { position: absolute; top: 15px; left: 15px; background: rgba(15,23,42,0.85); color: #fff; padding: 12px 18px; border-radius: 12px; }
- h2 { margin: 0 0 4px; font-size: 1.2rem; color: #38bdf8; }
- p { margin: 3px 0; font-size: 0.9rem; }
+ #ui { position: absolute; top: 15px; left: 15px; background: rgba(15,23,42,.85); color: #fff; padding: 12px 18px; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,.28); backdrop-filter: blur(8px); }
+ h2 { margin: 0 0 4px; font-size: 1.2rem; color: #38bdf8; text-shadow: 0 0 12px rgba(56,189,248,.55); }
+ p { margin: 3px 0; font-size: .9rem; }
  #coils { position: absolute; top: 15px; right: 15px; display: flex; gap: 8px; }
- button { padding: 10px 14px; font-weight: bold; border: 2px solid transparent; border-radius: 10px; cursor: pointer; background: rgba(15,23,42,0.85); color: #fff; }
- button.active { border-color: #facc15; color: #facc15; }
+ button { padding: 10px 14px; font-weight: bold; border: 2px solid rgba(255,255,255,.18); border-radius: 10px; cursor: pointer; background: rgba(15,23,42,.85); color: #fff; box-shadow: 0 5px 16px rgba(15,23,42,.24); backdrop-filter: blur(8px); transition: transform .15s, box-shadow .15s; }
+ button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,.34); }
+ button.active { border-color: #facc15; color: #facc15; box-shadow: 0 0 16px rgba(250,204,21,.35); }
 </style>
 </head>
 <body>
-<div id="ui">
- <h2 id="stage">Stage 1: Neon Warmup</h2>
- <p id="deaths">Deaths: 0</p>
- <p>Move: WASD / Arrows | Jump: Space | Camera: Q / E or Drag | Reset: R</p>
-</div>
-<div id="coils">
- <button id="sBtn" onclick="coil('s')">Speed Coil</button>
- <button id="jBtn" onclick="coil('j')">Jump Coil</button>
-</div>
+<div id="ui"><h2 id="stage">Stage 1: Neon Warmup</h2><p id="deaths">Deaths: 0</p><p>Move: WASD / Arrows | Jump: Space | Camera: Q / E or Drag | Reset: R</p></div>
+<div id="coils"><button id="sBtn" onclick="coil('s')">Speed Coil</button><button id="jBtn" onclick="coil('j')">Jump Coil</button></div>
 <canvas id="c"></canvas>
 <script>
-const c = document.getElementById('c');
-const ctx = c.getContext('2d');
-function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
-window.onresize = resize;
-resize();
-let spawn = { x: 0, y: 1.6, z: 0 };
-let p = { x: 0, y: 1.6, z: 0, vy: 0, onG: false, walk: 0, facing: 0 };
-let dead = 0, spd = false, jmp = false, t = 0, keys = {};
-let yaw = 0, drag = false, mx = 0;
-function coil(type) {
- if (type === 's') {
- spd = !spd;
- document.getElementById('sBtn').classList.toggle('active', spd);
- } else {
- jmp = !jmp;
- document.getElementById('jBtn').classList.toggle('active', jmp);
- }
- document.activeElement.blur();
-}
-window.onkeydown = function(e) {
- keys[e.code] = true;
- if (e.code === 'KeyR') reset(false);
-};
-window.onkeyup = function(e) { keys[e.code] = false; };
-c.onmousedown = function(e) { drag = true; mx = e.clientX; };
-window.onmouseup = function() { drag = false; };
-window.onmousemove = function(e) {
- if (drag) {
- yaw += (e.clientX - mx) * 0.008;
- mx = e.clientX;
- }
-};
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let viewW = innerWidth, viewH = innerHeight, pixelRatio = 1;
+function resize() { viewW = innerWidth; viewH = innerHeight; pixelRatio = Math.min(devicePixelRatio || 1, 2); c.width = Math.round(viewW * pixelRatio); c.height = Math.round(viewH * pixelRatio); c.style.width = viewW + 'px'; c.style.height = viewH + 'px'; ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0); }
+window.onresize = resize; resize();
+let spawn = { x: 0, y: 1.6, z: 0 }, p = { x: 0, y: 1.6, z: 0, vy: 0, onG: false, walk: 0, facing: 0 };
+let dead = 0, spd = false, jmp = false, t = 0, keys = {}, yaw = 0, drag = false, mx = 0;
+function coil(type) { if (type === 's') { spd = !spd; document.getElementById('sBtn').classList.toggle('active', spd); } else { jmp = !jmp; document.getElementById('jBtn').classList.toggle('active', jmp); } document.activeElement.blur(); }
+window.onkeydown = e => { keys[e.code] = true; if (e.code === 'KeyR') reset(false); };
+window.onkeyup = e => { keys[e.code] = false; };
+c.onmousedown = e => { drag = true; mx = e.clientX; };
+window.onmouseup = () => { drag = false; };
+window.onmousemove = e => { if (drag) { yaw += (e.clientX - mx) * .008; mx = e.clientX; } };
 const blocks = [
- { x: 0, y: 0, z: 0, w: 8, h: 1, d: 8, t: '#cbd5e1', s: '#64748b', k: 'cp', n: 'Stage 1: Neon Warmup' },
- { x: 0, y: 0.6, z: 10, w: 4, h: 1, d: 4, t: '#38bdf8', s: '#0284c7' },
- { x: 0, y: 1.5, z: 18, w: 4, h: 1, d: 4, t: '#f472b6', s: '#db2777' },
- { x: 4, y: 2.4, z: 26, w: 4, h: 1, d: 4, t: '#c084fc', s: '#7e22ce' },
- { x: 0, y: 3.0, z: 35, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 2: Lava Jumps' },
- { x: 0, y: 3.0, z: 48, w: 6, h: 1, d: 14, t: '#94a3b8', s: '#475569' },
- { x: 0, y: 3.6, z: 45, w: 6, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 3.6, z: 51, w: 6, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 3.5, z: 61, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 3: Moving Bridges' },
- { x: 0, y: 3.5, z: 72, w: 4.5, h: 1, d: 4.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: 5, v: 0.03 },
- { x: 0, y: 4.2, z: 82, w: 4.5, h: 1, d: 4.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: -5, v: 0.035 },
- { x: 0, y: 4.8, z: 93, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 4: Sky Stairs' },
- { x: -3, y: 6.0, z: 102, w: 3.5, h: 1, d: 3.5, t: '#22d3ee', s: '#0891b2' },
- { x: 3, y: 7.2, z: 110, w: 3.5, h: 1, d: 3.5, t: '#f472b6', s: '#db2777' },
- { x: -3, y: 8.5, z: 118, w: 3.5, h: 1, d: 3.5, t: '#a78bfa', s: '#7c3aed' },
- { x: 0, y: 9.0, z: 128, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 5: Lava Gauntlet' },
- { x: 0, y: 9.0, z: 145, w: 7, h: 1, d: 22, t: '#64748b', s: '#334155' },
- { x: -1.8, y: 9.6, z: 139, w: 3.2, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 1.8, y: 9.6, z: 145, w: 3.2, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: -1.8, y: 9.6, z: 151, w: 3.2, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 9.5, z: 162, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 6: Speed Movers' },
- { x: 0, y: 9.5, z: 173, w: 4, h: 1, d: 4, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: 6, v: 0.045 },
- { x: 0, y: 10.2, z: 183, w: 4, h: 1, d: 4, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: -6, v: 0.05 },
- { x: 0, y: 11.0, z: 193, w: 4, h: 1, d: 4, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: 6, v: 0.055 },
- { x: 0, y: 11.5, z: 204, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 7: Tiny Pro Blocks' },
- { x: 0, y: 12.2, z: 213, w: 2.4, h: 1, d: 2.4, t: '#38bdf8', s: '#0284c7' },
- { x: 3.5, y: 13.0, z: 221, w: 2.4, h: 1, d: 2.4, t: '#f472b6', s: '#db2777' },
- { x: -3.5, y: 13.8, z: 229, w: 2.4, h: 1, d: 2.4, t: '#c084fc', s: '#7e22ce' },
- { x: 0, y: 14.6, z: 237, w: 2.4, h: 1, d: 2.4, t: '#22d3ee', s: '#0891b2' },
- { x: 0, y: 15.0, z: 247, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 8: Lava Checkerboard' },
- { x: -2.2, y: 15.0, z: 257, w: 3.2, h: 1, d: 3.2, t: '#38bdf8', s: '#0284c7' },
- { x: 2.2, y: 15.0, z: 257, w: 3.2, h: 1, d: 3.2, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: -2.2, y: 15.0, z: 265, w: 3.2, h: 1, d: 3.2, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 2.2, y: 15.0, z: 265, w: 3.2, h: 1, d: 3.2, t: '#38bdf8', s: '#0284c7' },
- { x: -2.2, y: 15.0, z: 273, w: 3.2, h: 1, d: 3.2, t: '#38bdf8', s: '#0284c7' },
- { x: 2.2, y: 15.0, z: 273, w: 3.2, h: 1, d: 3.2, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 15.5, z: 284, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 9: Moving Lava Dodge' },
- { x: 0, y: 15.5, z: 300, w: 8, h: 1, d: 20, t: '#64748b', s: '#334155' },
- { x: 0, y: 16.2, z: 295, w: 3.5, h: 0.6, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'movlava', sx: 0, r: 2.5, v: 0.05 },
- { x: 0, y: 16.2, z: 305, w: 3.5, h: 0.6, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'movlava', sx: 0, r: -2.5, v: 0.06 },
- { x: 0, y: 16.0, z: 317, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 10: Cloud Tower' },
- { x: 0, y: 17.5, z: 326, w: 3.5, h: 1, d: 3.5, t: '#f8fafc', s: '#94a3b8' },
- { x: 3, y: 19.0, z: 334, w: 3.5, h: 1, d: 3.5, t: '#f8fafc', s: '#94a3b8' },
- { x: -3, y: 20.5, z: 342, w: 3.5, h: 1, d: 3.5, t: '#f8fafc', s: '#94a3b8' },
- { x: 0, y: 22.0, z: 350, w: 3.5, h: 1, d: 3.5, t: '#f8fafc', s: '#94a3b8' },
- { x: 0, y: 22.5, z: 361, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 11: Split Path Choice' },
- { x: -4.5, y: 23.0, z: 373, w: 2.5, h: 1, d: 12, t: '#38bdf8', s: '#0284c7' },
- { x: 4.5, y: 23.0, z: 373, w: 2.5, h: 1, d: 12, t: '#f472b6', s: '#db2777' },
- { x: -4.5, y: 23.6, z: 373, w: 2.5, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 4.5, y: 23.6, z: 376, w: 2.5, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 23.5, z: 386, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 12: Mega Moving Swarm' },
- { x: 0, y: 24.0, z: 397, w: 3.5, h: 1, d: 3.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: -3, r: 4, v: 0.04 },
- { x: 0, y: 24.8, z: 406, w: 3.5, h: 1, d: 3.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 3, r: -4, v: 0.045 },
- { x: 0, y: 25.6, z: 415, w: 3.5, h: 1, d: 3.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: 6.5, v: 0.05 },
- { x: 0, y: 26.2, z: 426, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 13: Lava Tunnel Run' },
- { x: 0, y: 26.2, z: 448, w: 9, h: 1, d: 32, t: '#475569', s: '#1e293b' },
- { x: -2.5, y: 26.8, z: 438, w: 4, h: 0.5, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 2.5, y: 26.8, z: 444, w: 4, h: 0.5, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 26.8, z: 450, w: 4.5, h: 0.5, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'movlava', sx: 0, r: 2.2, v: 0.06 },
- { x: -2.5, y: 26.8, z: 457, w: 4, h: 0.5, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
- { x: 0, y: 26.8, z: 470, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 14: Micro Stepping Stones' },
- { x: -2, y: 27.8, z: 479, w: 2.1, h: 1, d: 2.1, t: '#38bdf8', s: '#0284c7' },
- { x: 2, y: 28.8, z: 486, w: 2.1, h: 1, d: 2.1, t: '#f472b6', s: '#db2777' },
- { x: -2.5, y: 29.8, z: 493, w: 2.1, h: 1, d: 2.1, t: '#c084fc', s: '#7e22ce' },
- { x: 2.5, y: 30.8, z: 500, w: 2.1, h: 1, d: 2.1, t: '#22d3ee', s: '#0891b2' },
- { x: 0, y: 31.8, z: 507, w: 2.1, h: 1, d: 2.1, t: '#fbbf24', s: '#d97706' },
- { x: 0, y: 32.5, z: 517, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 15: Rainbow Sky Ascent' },
- { x: 0, y: 34.2, z: 526, w: 3.5, h: 1, d: 3.5, t: '#ef4444', s: '#b91c1c' },
- { x: 3.5, y: 36.0, z: 534, w: 3.5, h: 1, d: 3.5, t: '#f97316', s: '#c2410c' },
- { x: 0, y: 37.8, z: 542, w: 3.5, h: 1, d: 3.5, t: '#eab308', s: '#a16207' },
- { x: -3.5, y: 39.6, z: 550, w: 3.5, h: 1, d: 3.5, t: '#22c55e', s: '#15803d' },
- { x: 0, y: 41.4, z: 558, w: 3.5, h: 1, d: 3.5, t: '#3b82f6', s: '#1d4ed8' },
- { x: 0, y: 43.0, z: 574, w: 20, h: 2, d: 20, t: '#facc15', s: '#ca8a04', k: 'cp', n: 'YOU WIN! 15-Stage Mega Obby Complete!' }
+{x:0,y:0,z:0,w:8,h:1,d:8,t:'#cbd5e1',s:'#64748b',k:'cp',n:'Stage 1: Neon Warmup'},
+{x:0,y:.6,z:10,w:4,h:1,d:4,t:'#38bdf8',s:'#0284c7'},{x:0,y:1.5,z:18,w:4,h:1,d:4,t:'#f472b6',s:'#db2777'},{x:4,y:2.4,z:26,w:4,h:1,d:4,t:'#c084fc',s:'#7e22ce'},
+{x:0,y:3,z:35,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 2: Lava Jumps'},{x:0,y:3,z:48,w:6,h:1,d:14,t:'#94a3b8',s:'#475569'},{x:0,y:3.6,z:45,w:6,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:0,y:3.6,z:51,w:6,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},
+{x:0,y:3.5,z:61,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 3: Moving Bridges'},{x:0,y:3.5,z:72,w:4.5,h:1,d:4.5,t:'#fbbf24',s:'#d97706',k:'mov',sx:0,r:5,v:.03},{x:0,y:4.2,z:82,w:4.5,h:1,d:4.5,t:'#fbbf24',s:'#d97706',k:'mov',sx:0,r:-5,v:.035},
+{x:0,y:4.8,z:93,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 4: Sky Stairs'},{x:-3,y:6,z:102,w:3.5,h:1,d:3.5,t:'#22d3ee',s:'#0891b2'},{x:3,y:7.2,z:110,w:3.5,h:1,d:3.5,t:'#f472b6',s:'#db2777'},{x:-3,y:8.5,z:118,w:3.5,h:1,d:3.5,t:'#a78bfa',s:'#7c3aed'},
+{x:0,y:9,z:128,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 5: Lava Gauntlet'},{x:0,y:9,z:145,w:7,h:1,d:22,t:'#64748b',s:'#334155'},{x:-1.8,y:9.6,z:139,w:3.2,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:1.8,y:9.6,z:145,w:3.2,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:-1.8,y:9.6,z:151,w:3.2,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},
+{x:0,y:9.5,z:162,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 6: Speed Movers'},{x:0,y:9.5,z:173,w:4,h:1,d:4,t:'#fbbf24',s:'#d97706',k:'mov',sx:0,r:6,v:.045},{x:0,y:10.2,z:183,w:4,h:1,d:4,t:'#fbbf24',s:'#d97706',k:'mov',sx:0,r:-6,v:.05},{x:0,y:11,z:193,w:4,h:1,d:4,t:'#fbbf24',s:'#d97706',k:'mov',sx:0,r:6,v:.055},
+{x:0,y:11.5,z:204,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 7: Tiny Pro Blocks'},{x:0,y:12.2,z:213,w:2.4,h:1,d:2.4,t:'#38bdf8',s:'#0284c7'},{x:3.5,y:13,z:221,w:2.4,h:1,d:2.4,t:'#f472b6',s:'#db2777'},{x:-3.5,y:13.8,z:229,w:2.4,h:1,d:2.4,t:'#c084fc',s:'#7e22ce'},{x:0,y:14.6,z:237,w:2.4,h:1,d:2.4,t:'#22d3ee',s:'#0891b2'},
+{x:0,y:15,z:247,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 8: Lava Checkerboard'},{x:-2.2,y:15,z:257,w:3.2,h:1,d:3.2,t:'#38bdf8',s:'#0284c7'},{x:2.2,y:15,z:257,w:3.2,h:1,d:3.2,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:-2.2,y:15,z:265,w:3.2,h:1,d:3.2,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:2.2,y:15,z:265,w:3.2,h:1,d:3.2,t:'#38bdf8',s:'#0284c7'},{x:-2.2,y:15,z:273,w:3.2,h:1,d:3.2,t:'#38bdf8',s:'#0284c7'},{x:2.2,y:15,z:273,w:3.2,h:1,d:3.2,t:'#ef4444',s:'#b91c1c',k:'lava'},
+{x:0,y:15.5,z:284,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 9: Moving Lava Dodge'},{x:0,y:15.5,z:300,w:8,h:1,d:20,t:'#64748b',s:'#334155'},{x:0,y:16.2,z:295,w:3.5,h:.6,d:1.5,t:'#ef4444',s:'#b91c1c',k:'movlava',sx:0,r:2.5,v:.05},{x:0,y:16.2,z:305,w:3.5,h:.6,d:1.5,t:'#ef4444',s:'#b91c1c',k:'movlava',sx:0,r:-2.5,v:.06},
+{x:0,y:16,z:317,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 10: Cloud Tower'},{x:0,y:17.5,z:326,w:3.5,h:1,d:3.5,t:'#f8fafc',s:'#94a3b8'},{x:3,y:19,z:334,w:3.5,h:1,d:3.5,t:'#f8fafc',s:'#94a3b8'},{x:-3,y:20.5,z:342,w:3.5,h:1,d:3.5,t:'#f8fafc',s:'#94a3b8'},{x:0,y:22,z:350,w:3.5,h:1,d:3.5,t:'#f8fafc',s:'#94a3b8'},
+{x:0,y:22.5,z:361,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 11: Split Path Choice'},{x:-4.5,y:23,z:373,w:2.5,h:1,d:12,t:'#38bdf8',s:'#0284c7'},{x:4.5,y:23,z:373,w:2.5,h:1,d:12,t:'#f472b6',s:'#db2777'},{x:-4.5,y:23.6,z:373,w:2.5,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:4.5,y:23.6,z:376,w:2.5,h:.4,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},
+{x:0,y:23.5,z:386,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 12: Mega Moving Swarm'},{x:0,y:24,z:397,w:3.5,h:1,d:3.5,t:'#fbbf24',s:'#d97706',k:'mov',sx:-3,r:4,v:.04},{x:0,y:24.8,z:406,w:3.5,h:1,d:3.5,t:'#fbbf24',s:'#d97706',k:'mov',sx:3,r:-4,v:.045},{x:0,y:25.6,z:415,w:3.5,h:1,d:3.5,t:'#fbbf24',s:'#d97706',k:'mov',sx:0,r:6.5,v:.05},
+{x:0,y:26.2,z:426,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 13: Lava Tunnel Run'},{x:0,y:26.2,z:448,w:9,h:1,d:32,t:'#475569',s:'#1e293b'},{x:-2.5,y:26.8,z:438,w:4,h:.5,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:2.5,y:26.8,z:444,w:4,h:.5,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},{x:0,y:26.8,z:450,w:4.5,h:.5,d:1.5,t:'#ef4444',s:'#b91c1c',k:'movlava',sx:0,r:2.2,v:.06},{x:-2.5,y:26.8,z:457,w:4,h:.5,d:1.5,t:'#ef4444',s:'#b91c1c',k:'lava'},
+{x:0,y:26.8,z:470,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 14: Micro Stepping Stones'},{x:-2,y:27.8,z:479,w:2.1,h:1,d:2.1,t:'#38bdf8',s:'#0284c7'},{x:2,y:28.8,z:486,w:2.1,h:1,d:2.1,t:'#f472b6',s:'#db2777'},{x:-2.5,y:29.8,z:493,w:2.1,h:1,d:2.1,t:'#c084fc',s:'#7e22ce'},{x:2.5,y:30.8,z:500,w:2.1,h:1,d:2.1,t:'#22d3ee',s:'#0891b2'},{x:0,y:31.8,z:507,w:2.1,h:1,d:2.1,t:'#fbbf24',s:'#d97706'},
+{x:0,y:32.5,z:517,w:8,h:1,d:8,t:'#4ade80',s:'#16a34a',k:'cp',n:'Stage 15: Rainbow Sky Ascent'},{x:0,y:34.2,z:526,w:3.5,h:1,d:3.5,t:'#ef4444',s:'#b91c1c'},{x:3.5,y:36,z:534,w:3.5,h:1,d:3.5,t:'#f97316',s:'#c2410c'},{x:0,y:37.8,z:542,w:3.5,h:1,d:3.5,t:'#eab308',s:'#a16207'},{x:-3.5,y:39.6,z:550,w:3.5,h:1,d:3.5,t:'#22c55e',s:'#15803d'},{x:0,y:41.4,z:558,w:3.5,h:1,d:3.5,t:'#3b82f6',s:'#1d4ed8'},{x:0,y:43,z:574,w:20,h:2,d:20,t:'#facc15',s:'#ca8a04',k:'cp',n:'YOU WIN! 15-Stage Mega Obby Complete!'}
 ];
-function reset(d = true) {
- if (d) { dead++; document.getElementById('deaths').textContent = 'Deaths: ' + dead; }
- p.x = spawn.x; p.y = spawn.y; p.z = spawn.z; p.vy = 0; yaw = 0;
-}
-function proj(x, y, z, cam) {
- const dx = x - cam.x, dz = z - cam.z;
- const cos = Math.cos(-cam.yaw), sin = Math.sin(-cam.yaw);
- const cz = dx * sin + dz * cos;
- if (cz <= 0.15) return null;
- const s = 550 / cz;
- return { x: c.width / 2 + (dx * cos - dz * sin) * s, y: c.height / 2 - (y - cam.y) * s };
-}
-function face(pts, col) {
- if (pts.length < 3) return;
- ctx.fillStyle = col;
- ctx.beginPath();
- ctx.moveTo(pts[0].x, pts[0].y);
- for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
- ctx.closePath();
- ctx.fill();
- ctx.strokeStyle = 'rgba(0,0,0,0.18)';
- ctx.stroke();
-}
-function box(b, cam) {
- const hw = b.w / 2, hh = b.h / 2, hd = b.d / 2;
- const raw = [
-  { x: -hw, y: hh, z: -hd }, { x: hw, y: hh, z: -hd },
-  { x: hw, y: -hh, z: -hd }, { x: -hw, y: -hh, z: -hd },
-  { x: -hw, y: hh, z: hd }, { x: hw, y: hh, z: hd },
-  { x: hw, y: -hh, z: hd }, { x: -hw, y: -hh, z: hd }
- ];
- const r = b.rot || 0, cr = Math.cos(r), sr = Math.sin(r);
- const verts = raw.map(v => {
-  const rx = v.x * cr + v.z * sr;
-  const rz = -v.x * sr + v.z * cr;
-  const x = b.x + rx, y = b.y + v.y, z = b.z + rz;
-  const dx = x - cam.x, dz = z - cam.z;
-  const cos = Math.cos(cam.yaw), sin = Math.sin(cam.yaw);
-  return { x, y, z, depth: -dx * sin + dz * cos };
- });
- const definitions = [
-  { ids: [0, 1, 2, 3], col: b.s }, { ids: [5, 4, 7, 6], col: b.s },
-  { ids: [4, 0, 3, 7], col: b.s }, { ids: [1, 5, 6, 2], col: b.s },
-  { ids: [3, 2, 6, 7], col: b.s }, { ids: [0, 1, 5, 4], col: b.t }
- ];
- const faces = [];
- const near = 0.15;
- for (const def of definitions) {
-  let polygon = def.ids.map(i => verts[i]);
-  // Clip each face against the camera's near plane instead of dropping the
-  // entire block when just one corner is behind the camera.
-  const clipped = [];
-  for (let i = 0; i < polygon.length; i++) {
-   const current = polygon[i], next = polygon[(i + 1) % polygon.length];
-   const currentInside = current.depth > near, nextInside = next.depth > near;
-   if (currentInside) clipped.push(current);
-   if (currentInside !== nextInside) {
-    const amount = (near - current.depth) / (next.depth - current.depth);
-    clipped.push({
-     x: current.x + (next.x - current.x) * amount,
-     y: current.y + (next.y - current.y) * amount,
-     z: current.z + (next.z - current.z) * amount,
-     depth: near
-    });
-   }
-  }
-  if (clipped.length < 3) continue;
-  const points = clipped.map(v => {
-   const dx = v.x - cam.x, dz = v.z - cam.z;
-   const cos = Math.cos(-cam.yaw), sin = Math.sin(-cam.yaw);
-   const scale = 550 / v.depth;
-   return { x: c.width / 2 + (dx * cos - dz * sin) * scale, y: c.height / 2 - (v.y - cam.y) * scale };
-  });
-  faces.push({ points, col: def.col, depth: clipped.reduce((sum, v) => sum + v.depth, 0) / clipped.length });
- }
- faces.sort((a, b2) => b2.depth - a.depth);
- faces.forEach(f => face(f.points, f.col));
+function reset(d=true) { if(d){dead++;document.getElementById('deaths').textContent='Deaths: '+dead;} p.x=spawn.x;p.y=spawn.y;p.z=spawn.z;p.vy=0;yaw=0; }
+function project(x,y,z,cam) { const dx=x-cam.x,dz=z-cam.z,cos=Math.cos(cam.yaw),sin=Math.sin(cam.yaw),depth=-dx*sin+dz*cos; return {x:dx*cos+dz*sin,y:y-cam.y,depth}; }
+function shade(hex, amount) { const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255; return `rgb(${Math.round(r+(255-r)*amount)},${Math.round(g+(255-g)*amount)},${Math.round(b+(255-b)*amount)})`; }
+function face(points,color,isLava=false) { if(points.length<3)return; ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath(); const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y)); const grad=ctx.createLinearGradient(0,minY,0,maxY||minY+1);grad.addColorStop(0,shade(color,.2));grad.addColorStop(1,color);ctx.fillStyle=grad;if(isLava){ctx.shadowColor='rgba(255,60,35,.85)';ctx.shadowBlur=14;}ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=isLava?'rgba(255,190,120,.55)':'rgba(15,23,42,.24)';ctx.lineWidth=1;ctx.stroke(); }
+function box(b,cam) {
+ const hw=b.w/2,hh=b.h/2,hd=b.d/2,r=b.rot||0,cr=Math.cos(r),sr=Math.sin(r);
+ const raw=[[-hw,hh,-hd],[hw,hh,-hd],[hw,-hh,-hd],[-hw,-hh,-hd],[-hw,hh,hd],[hw,hh,hd],[hw,-hh,hd],[-hw,-hh,hd]];
+ const verts=raw.map(([x,y,z])=>project(b.x+x*cr+z*sr,b.y+y,b.z-x*sr+z*cr,cam));
+ const defs=[{ids:[0,1,2,3],col:b.s},{ids:[5,4,7,6],col:b.s},{ids:[4,0,3,7],col:b.s},{ids:[1,5,6,2],col:b.s},{ids:[3,2,6,7],col:b.s},{ids:[0,1,5,4],col:b.t}];
+ for(const f of defs){let poly=f.ids.map(i=>verts[i]),out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b2=poly[(i+1)%poly.length],ai=a.depth>.15,bi=b2.depth>.15;if(ai)out.push(a);if(ai!==bi){const q=(.15-a.depth)/(b2.depth-a.depth);out.push({x:a.x+(b2.x-a.x)*q,y:a.y+(b2.y-a.y)*q,depth:.15});}}if(out.length<3)continue;const pts=out.map(v=>({x:viewW/2+550*v.x/v.depth,y:viewH/2-550*v.y/v.depth}));face(pts,f.col,b.k==='lava'||b.k==='movlava');}
 }
 function loop() {
- t++;
- if (keys['KeyQ']) yaw -= 0.04;
- if (keys['KeyE']) yaw += 0.04;
- const s = spd ? 0.32 : 0.18;
- let fw = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
- let st = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
- let moving = false;
- if (fw || st) {
-  moving = true;
-  const l = Math.hypot(fw, st), sin = Math.sin(yaw), cos = Math.cos(yaw);
-  const vx = ((fw / l) * sin + (st / l) * cos) * s;
-  const vz = ((fw / l) * cos - (st / l) * sin) * s;
-  p.x += vx; p.z += vz; p.facing = Math.atan2(vx, vz); p.walk += spd ? 0.32 : 0.2;
- } else { p.walk = 0; }
- for (let b of blocks) {
-  if (b.k === 'mov' || b.k === 'movlava') {
-   const ox = b.x; b.x = b.sx + Math.sin(t * b.v) * b.r; b.dx = b.x - ox;
-  }
- }
- if (keys['Space'] && p.onG) { p.vy = jmp ? 0.46 : 0.34; p.onG = false; }
- p.vy -= 0.016; p.y += p.vy; p.onG = false;
- for (let b of blocks) {
-  const top = b.y + b.h / 2, bot = b.y - b.h / 2;
-  const pb = p.y - 1.1, pt = p.y + 1.35;
-  if (Math.abs(p.x - b.x) < (0.9 + b.w) / 2 && Math.abs(p.z - b.z) < (0.9 + b.d) / 2 && pb <= top + 0.1 && pt >= bot) {
-   if (b.k === 'lava' || b.k === 'movlava') { reset(true); break; }
-   if (p.vy <= 0 && pb >= top - 0.65) {
-    p.y = top + 1.1; p.vy = 0; p.onG = true;
-    if (b.k === 'mov') p.x += b.dx;
-    if (b.k === 'cp') { spawn = { x: b.x, y: top + 1.6, z: b.z }; document.getElementById('stage').textContent = b.n; }
-   } else if (p.vy > 0 && pt <= bot + 0.5) { p.y = bot - 1.35; p.vy = 0; }
-   else {
-    const ox = ((0.9 + b.w) / 2) - Math.abs(p.x - b.x);
-    const oz = ((0.9 + b.d) / 2) - Math.abs(p.z - b.z);
-    if (ox < oz) p.x += p.x > b.x ? ox : -ox; else p.z += p.z > b.z ? oz : -oz;
-   }
-  }
- }
- if (p.y < -15) reset(true);
- const g = ctx.createLinearGradient(0, 0, 0, c.height);
- g.addColorStop(0, '#0284c7'); g.addColorStop(1, '#bae6fd'); ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
- const cam = { x: p.x - Math.sin(yaw) * 13, y: p.y + 5.5, z: p.z - Math.cos(yaw) * 13, yaw: yaw };
- const swing = moving ? Math.sin(p.walk) * 0.35 : 0, bob = moving ? Math.abs(Math.sin(p.walk)) * 0.08 : 0;
- const cf = Math.cos(p.facing), sf = Math.sin(p.facing);
- const off = (lx, lz) => ({ x: p.x + lx * cf + lz * sf, z: p.z - lx * sf + lz * cf });
- const lLeg = off(-0.24, swing), rLeg = off(0.24, -swing), lArm = off(-0.72, -swing), rArm = off(0.72, swing);
- const list = [
-  ...blocks,
-  { x: lLeg.x, y: p.y - 0.65 + (swing > 0 ? swing * 0.2 : 0), z: lLeg.z, w: 0.42, h: 0.9, d: 0.45, t: '#22c55e', s: '#15803d', rot: p.facing },
-  { x: rLeg.x, y: p.y - 0.65 + (swing < 0 ? -swing * 0.2 : 0), z: rLeg.z, w: 0.42, h: 0.9, d: 0.45, t: '#22c55e', s: '#15803d', rot: p.facing },
-  { x: p.x, y: p.y + 0.25 + bob, z: p.z, w: 1.0, h: 0.9, d: 0.5, t: '#3b82f6', s: '#1d4ed8', rot: p.facing },
-  { x: lArm.x, y: p.y + 0.25 + bob, z: lArm.z, w: 0.36, h: 0.85, d: 0.38, t: '#fde047', s: '#eab308', rot: p.facing },
-  { x: rArm.x, y: p.y + 0.25 + bob, z: rArm.z, w: 0.36, h: 0.85, d: 0.38, t: '#fde047', s: '#eab308', rot: p.facing },
-  { x: p.x, y: p.y + 1.05 + bob, z: p.z, w: 0.72, h: 0.72, d: 0.72, t: '#fde047', s: '#eab308', rot: p.facing }
- ];
- list.sort((a, b) => Math.hypot(b.x - cam.x, b.y - cam.y, b.z - cam.z) - Math.hypot(a.x - cam.x, a.y - cam.y, a.z - cam.z));
- list.forEach(item => box(item, cam));
- requestAnimationFrame(loop);
+ t++;if(keys.KeyQ)yaw-=.04;if(keys.KeyE)yaw+=.04;const speed=spd?.32:.18;let fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),st=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),moving=false;
+ if(fw||st){moving=true;const l=Math.hypot(fw,st),sin=Math.sin(yaw),cos=Math.cos(yaw),vx=((fw/l)*sin+(st/l)*cos)*speed,vz=((fw/l)*cos-(st/l)*sin)*speed;p.x+=vx;p.z+=vz;p.facing=Math.atan2(vx,vz);p.walk+=spd?.32:.2;}else p.walk=0;
+ for(const b of blocks)if(b.k==='mov'||b.k==='movlava'){const ox=b.x;b.x=b.sx+Math.sin(t*b.v)*b.r;b.dx=b.x-ox;}
+ if(keys.Space&&p.onG){p.vy=jmp?.46:.34;p.onG=false;}p.vy-=.016;p.y+=p.vy;p.onG=false;
+ for(const b of blocks){const top=b.y+b.h/2,bot=b.y-b.h/2,pb=p.y-1.1,pt=p.y+1.35;if(Math.abs(p.x-b.x)<(.9+b.w)/2&&Math.abs(p.z-b.z)<(.9+b.d)/2&&pb<=top+.1&&pt>=bot){if(b.k==='lava'||b.k==='movlava'){reset(true);break;}if(p.vy<=0&&pb>=top-.65){p.y=top+1.1;p.vy=0;p.onG=true;if(b.k==='mov')p.x+=b.dx;if(b.k==='cp'){spawn={x:b.x,y:top+1.6,z:b.z};document.getElementById('stage').textContent=b.n;}}else if(p.vy>0&&pt<=bot+.5){p.y=bot-1.35;p.vy=0;}else{const ox=(.9+b.w)/2-Math.abs(p.x-b.x),oz=(.9+b.d)/2-Math.abs(p.z-b.z);if(ox<oz)p.x+=p.x>b.x?ox:-ox;else p.z+=p.z>b.z?oz:-oz;}}}
+ if(p.y< -15)reset(true);
+ const sky=ctx.createLinearGradient(0,0,0,viewH);sky.addColorStop(0,'#38bdf8');sky.addColorStop(.58,'#7dd3fc');sky.addColorStop(1,'#e0f2fe');ctx.fillStyle=sky;ctx.fillRect(0,0,viewW,viewH);
+ const cam={x:p.x-Math.sin(yaw)*13,y:p.y+5.5,z:p.z-Math.cos(yaw)*13,yaw};const swing=moving?Math.sin(p.walk)*.35:0,bob=moving?Math.abs(Math.sin(p.walk))*.08:0,cf=Math.cos(p.facing),sf=Math.sin(p.facing),off=(lx,lz)=>({x:p.x+lx*cf+lz*sf,z:p.z-lx*sf+lz*cf}),ll=off(-.24,swing),rl=off(.24,-swing),la=off(-.72,-swing),ra=off(.72,swing);
+ const player=[...blocks,{x:ll.x,y:p.y-.65+(swing>0?swing*.2:0),z:ll.z,w:.42,h:.9,d:.45,t:'#22c55e',s:'#15803d',rot:p.facing},{x:rl.x,y:p.y-.65+(swing<0?-swing*.2:0),z:rl.z,w:.42,h:.9,d:.45,t:'#22c55e',s:'#15803d',rot:p.facing},{x:p.x,y:p.y+.25+bob,z:p.z,w:1,h:.9,d:.5,t:'#3b82f6',s:'#1d4ed8',rot:p.facing},{x:la.x,y:p.y+.25+bob,z:la.z,w:.36,h:.85,d:.38,t:'#fde047',s:'#eab308',rot:p.facing},{x:ra.x,y:p.y+.25+bob,z:ra.z,w:.36,h:.85,d:.38,t:'#fde047',s:'#eab308',rot:p.facing},{x:p.x,y:p.y+1.05+bob,z:p.z,w:.72,h:.72,d:.72,t:'#fde047',s:'#eab308',rot:p.facing}];
+ player.sort((a,b)=>{const da=project(a.x,a.y,a.z,cam).depth,db=project(b.x,b.y,b.z,cam).depth;return db-da;});player.forEach(item=>box(item,cam));requestAnimationFrame(loop);
 }
 loop();
 </script>
