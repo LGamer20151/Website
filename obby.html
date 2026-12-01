@@ -1,266 +1,139 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Obby</title>
-  <style>
-    body { margin: 0; overflow: hidden; background: #38bdf8; font-family: system-ui, sans-serif; user-select: none; }
-    #ui {
-      position: absolute; top: 15px; left: 15px;
-      background: rgba(15, 23, 42, 0.8); color: #fff;
-      padding: 14px 20px; border-radius: 12px; backdrop-filter: blur(6px);
-    }
-    h2 { margin: 0 0 6px 0; font-size: 1.25rem; color: #38bdf8; }
-    p { margin: 4px 0; font-size: 0.9rem; color: #e2e8f0; }
-    #coils { position: absolute; top: 15px; right: 15px; display: flex; gap: 10px; }
-    button {
-      padding: 12px 16px; font-size: 0.95rem; font-weight: bold;
-      border: 2px solid transparent; border-radius: 10px; cursor: pointer;
-      background: rgba(15, 23, 42, 0.85); color: #fff; transition: 0.15s;
-    }
-    button:hover { transform: scale(1.05); }
-    button.active { border-color: #facc15; background: #1e293b; color: #facc15; }
-  </style>
+<meta charset="UTF-8">
+<title>3D Mega Obby</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #0284c7; font-family: system-ui, sans-serif; user-select: none; }
+  canvas { display: block; }
+  #ui { position: absolute; top: 15px; left: 15px; background: rgba(15,23,42,0.85); color: #fff; padding: 12px 18px; border-radius: 12px; }
+  h2 { margin: 0 0 4px; font-size: 1.2rem; color: #38bdf8; }
+  p { margin: 3px 0; font-size: 0.9rem; color: #e2e8f0; }
+  #coils { position: absolute; top: 15px; right: 15px; display: flex; gap: 8px; }
+  button { padding: 10px 14px; font-weight: bold; border: 2px solid transparent; border-radius: 10px; cursor: pointer; background: rgba(15,23,42,0.85); color: #fff; }
+  button.active { border-color: #facc15; color: #facc15; }
+</style>
 </head>
 <body>
-  <div id="ui">
-    <h2 id="stageText">Stage 1: Neon Warmup</h2>
-    <p id="deathText">Deaths: 0</p>
-    <p>Move: <b>WASD / Arrows</b> | Jump: <b>Space</b> | Reset: <b>R</b></p>
-  </div>
+<div id="ui">
+  <h2 id="stage">Stage 1: Neon Warmup</h2>
+  <p id="deaths">Deaths: 0</p>
+  <p>Move: <b>WASD / Arrows</b> | Jump: <b>Space</b> | Reset: <b>R</b></p>
+</div>
+<div id="coils">
+  <button id="sBtn" onclick="coil('s')">⚡ Speed Coil</button>
+  <button id="jBtn" onclick="coil('j')">🌀 Jump Coil</button>
+</div>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+window.onresize = resize; resize();
 
-  <div id="coils">
-    <button id="speedBtn" onclick="toggleCoil('speed')">⚡ Speed Coil</button>
-    <button id="jumpBtn" onclick="toggleCoil('jump')">🌀 Jump Coil</button>
-  </div>
+let spawn = { x: 0, y: 1.6, z: 0 }, p = { x: 0, y: 1.6, z: 0, vy: 0, onG: false };
+let dead = 0, spd = false, jmp = false, t = 0, keys = {};
 
-  <script src="https://unpkg.com"></script>
-  <script>
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x7dd3fc);
-    scene.fog = new THREE.Fog(0x7dd3fc, 25, 110);
+function coil(type) {
+  if (type === 's') { spd = !spd; document.getElementById('sBtn').classList.toggle('active', spd); }
+  else { jmp = !jmp; document.getElementById('jBtn').classList.toggle('active', jmp); }
+  document.activeElement.blur();
+}
+onkeydown = e => { keys[e.code] = true; if (e.code === 'KeyR') reset(false); };
+onkeyup = e => keys[e.code] = false;
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    document.body.appendChild(renderer.domElement);
+const blocks = [
+  { x: 0, y: 0, z: 0, w: 8, h: 1, d: 8, t: '#cbd5e1', s: '#64748b', k: 'cp', n: 'Stage 1: Neon Warmup' },
+  { x: 0, y: 0.6, z: 10, w: 4, h: 1, d: 4, t: '#38bdf8', s: '#0284c7' },
+  { x: 0, y: 1.5, z: 18, w: 4, h: 1, d: 4, t: '#f472b6', s: '#db2777' },
+  { x: 4, y: 2.4, z: 26, w: 4, h: 1, d: 4, t: '#c084fc', s: '#7e22ce' },
+  { x: 0, y: 3.0, z: 35, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 2: Lava Jumps' },
+  { x: 0, y: 3.0, z: 48, w: 6, h: 1, d: 14, t: '#94a3b8', s: '#475569' },
+  { x: 0, y: 3.6, z: 45, w: 6, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
+  { x: 0, y: 3.6, z: 51, w: 6, h: 0.4, d: 1.5, t: '#ef4444', s: '#b91c1c', k: 'lava' },
+  { x: 0, y: 3.5, z: 61, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 3: Moving Bridges' },
+  { x: 0, y: 3.5, z: 72, w: 4.5, h: 1, d: 4.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: 5, v: 0.03 },
+  { x: 0, y: 4.2, z: 82, w: 4.5, h: 1, d: 4.5, t: '#fbbf24', s: '#d97706', k: 'mov', sx: 0, r: -5, v: 0.035 },
+  { x: 0, y: 4.8, z: 93, w: 8, h: 1, d: 8, t: '#4ade80', s: '#16a34a', k: 'cp', n: 'Stage 4: Sky Stairs' },
+  { x: -3, y: 6.0, z: 102, w: 3.5, h: 1, d: 3.5, t: '#22d3ee', s: '#0891b2' },
+  { x: 3, y: 7.2, z: 110, w: 3.5, h: 1, d: 3.5, t: '#f472b6', s: '#db2777' },
+  { x: -3, y: 8.5, z: 118, w: 3.5, h: 1, d: 3.5, t: '#a78bfa', s: '#7c3aed' },
+  { x: 0, y: 9.5, z: 130, w: 12, h: 1, d: 12, t: '#facc15', s: '#ca8a04', k: 'cp', n: '🏆 YOU WIN! Obby Complete!' }
+];
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
-    dirLight.position.set(30, 50, 30);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
+function reset(d = true) {
+  if (d) { dead++; document.getElementById('deaths').textContent = 'Deaths: ' + dead; }
+  p.x = spawn.x; p.y = spawn.y; p.z = spawn.z; p.vy = 0;
+}
 
-    const player = new THREE.Group();
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
-    head.position.y = 1.9;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.6), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
-    torso.position.y = 0.9;
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.55), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
-    legs.position.y = 0.1;
+function proj(x, y, z, cam) {
+  const dz = z - cam.z;
+  if (dz <= 0.5) return null;
+  const s = 550 / dz;
+  return { x: c.width / 2 + (x - cam.x) * s, y: c.height / 2 - (y - cam.y) * s };
+}
 
-    player.add(head, torso, legs);
-    player.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
-    scene.add(player);
+function box(b, cam) {
+  const hw = b.w / 2, hh = b.h / 2, hd = b.d / 2;
+  const v = [
+    proj(b.x - hw, b.y + hh, b.z - hd, cam), proj(b.x + hw, b.y + hh, b.z - hd, cam),
+    proj(b.x + hw, b.y - hh, b.z - hd, cam), proj(b.x - hw, b.y - hh, b.z - hd, cam),
+    proj(b.x - hw, b.y + hh, b.z + hd, cam), proj(b.x + hw, b.y + hh, b.z + hd, cam),
+    proj(b.x + hw, b.y - hh, b.z + hd, cam), proj(b.x - hw, b.y - hh, b.z + hd, cam)
+  ];
+  if (v.some(q => !q)) return;
+  const poly = (pts, col) => {
+    ctx.fillStyle = col; ctx.beginPath();
+    pts.forEach((i, idx) => idx ? ctx.lineTo(v[i].x, v[i].y) : ctx.moveTo(v[i].x, v[i].y));
+    ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.stroke();
+  };
+  poly([0, 1, 5, 4], b.t);
+  poly(b.x > cam.x ? [0, 4, 7, 3] :, b.s);
+  poly([0, 1, 2, 3], b.s);
+}
 
-    const platforms = [];
-    const lavas = [];
-    const movers = [];
-    const spinners = [];
-    let spawnPoint = new THREE.Vector3(0, 3, 0);
-    let deaths = 0;
-    let speedCoil = false;
-    let jumpCoil = false;
+function loop() {
+  t++;
+  const s = spd ? 0.32 : 0.18;
+  if (keys['KeyW'] || keys['ArrowUp']) p.z += s;
+  if (keys['KeyS'] || keys['ArrowDown']) p.z -= s;
+  if (keys['KeyA'] || keys['ArrowLeft']) p.x -= s;
+  if (keys['KeyD'] || keys['ArrowRight']) p.x += s;
 
-    function toggleCoil(type) {
-      if (type === 'speed') {
-        speedCoil = !speedCoil;
-        document.getElementById('speedBtn').classList.toggle('active', speedCoil);
-      } else {
-        jumpCoil = !jumpCoil;
-        document.getElementById('jumpBtn').classList.toggle('active', jumpCoil);
+  for (let b of blocks) {
+    if (b.k === 'mov') { const ox = b.x; b.x = b.sx + Math.sin(t * b.v) * b.r; b.dx = b.x - ox; }
+  }
+  if (keys['Space'] && p.onG) { p.vy = jmp ? 0.46 : 0.34; p.onG = false; }
+  p.vy -= 0.016; p.y += p.vy; p.onG = false;
+
+  for (let b of blocks) {
+    const top = b.y + b.h / 2, pb = p.y - 1.1;
+    if (Math.abs(p.x - b.x) < (1 + b.w) / 2 && Math.abs(p.z - b.z) < (1 + b.d) / 2 && pb <= top + 0.1 && p.y + 1.1 >= b.y - b.h / 2) {
+      if (b.k === 'lava') { reset(true); break; }
+      if (p.vy <= 0 && pb >= top - 0.6) {
+        p.y = top + 1.1; p.vy = 0; p.onG = true;
+        if (b.k === 'mov') p.x += b.dx;
+        if (b.k === 'cp') { spawn = { x: b.x, y: top + 1.6, z: b.z }; document.getElementById('stage').textContent = b.n; }
       }
-      document.activeElement.blur();
     }
+  }
+  if (p.y < -15) reset(true);
 
-    function addBlock(x, y, z, w, h, d, color, type = 'normal', stageName = '') {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshLambertMaterial({ color })
-      );
-      mesh.position.set(x, y, z);
-      mesh.receiveShadow = true;
-      mesh.castShadow = true;
-      scene.add(mesh);
+  const g = ctx.createLinearGradient(0, 0, 0, c.height);
+  g.addColorStop(0, '#0284c7'); g.addColorStop(1, '#bae6fd');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
 
-      const box = { mesh, w, h, d, type, stageName, startX: x, startY: y, startZ: z };
-      if (type === 'lava') lavas.push(box);
-      else platforms.push(box);
-      return box;
-    }
-
-    function addMover(x, y, z, w, h, d, color, rangeX, speed) {
-      const box = addBlock(x, y, z, w, h, d, color, 'mover');
-      box.rangeX = rangeX;
-      box.speed = speed;
-      movers.push(box);
-    }
-
-    function addSpinner(x, y, z, length, speed) {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(length, 0.6, 0.6),
-        new THREE.MeshLambertMaterial({ color: 0xef4444 })
-      );
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      scene.add(mesh);
-      spinners.push({ mesh, length, speed });
-    }
-
-    // Stage 1: Neon Warmup
-    addBlock(0, 0, 0, 8, 1, 8, 0x94a3b8, 'checkpoint', 'Stage 1: Neon Warmup');
-    addBlock(0, 0.5, -9, 4, 1, 4, 0x38bdf8);
-    addBlock(0, 1.5, -16, 4, 1, 4, 0xf472b6);
-    addBlock(4, 2.5, -23, 4, 1, 4, 0xa855f7);
-
-    // Stage 2: Lava Jumps
-    addBlock(0, 3.0, -31, 8, 1, 8, 0x22c55e, 'checkpoint', 'Stage 2: Lava Jumps');
-    addBlock(0, 3.0, -43, 6, 1, 12, 0x64748b);
-    addBlock(0, 3.6, -40, 6, 0.4, 1.2, 0xef4444, 'lava');
-    addBlock(0, 3.6, -45, 6, 0.4, 1.2, 0xef4444, 'lava');
-
-    // Stage 3: Moving Platforms
-    addBlock(0, 3.5, -55, 8, 1, 8, 0x22c55e, 'checkpoint', 'Stage 3: Moving Bridges');
-    addMover(0, 3.5, -65, 4, 1, 4, 0xf59e0b, 5, 0.025);
-    addMover(0, 4.0, -74, 4, 1, 4, 0xf59e0b, -5, 0.03);
-
-    // Stage 4: Spinning Laser Sweepers
-    addBlock(0, 4.5, -84, 8, 1, 8, 0x22c55e, 'checkpoint', 'Stage 4: Laser Sweepers');
-    addBlock(0, 4.5, -99, 8, 1, 18, 0x475569);
-    addSpinner(0, 5.4, -95, 7.5, 0.04);
-    addSpinner(0, 5.4, -103, 7.5, -0.05);
-
-    // Stage 5: Sky Stairs
-    addBlock(0, 5.0, -114, 8, 1, 8, 0x22c55e, 'checkpoint', 'Stage 5: Sky Stairs');
-    addBlock(-3, 6.2, -122, 3, 1, 3, 0x06b6d4);
-    addBlock(3, 7.5, -129, 3, 1, 3, 0xec4899);
-    addBlock(-3, 8.8, -136, 3, 1, 3, 0x8b5cf6);
-    addBlock(0, 10.0, -143, 3, 1, 3, 0xfbbf24);
-
-    // Stage 6: Victory Tower
-    addBlock(0, 10.5, -154, 12, 1, 12, 0xeab308, 'checkpoint', '🏆 YOU WIN! Mega Obby Complete!');
-
-    let vel = new THREE.Vector3();
-    let onGround = false;
-    const keys = {};
-
-    window.addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (e.code === 'KeyR') respawn(false);
-    });
-    window.addEventListener('keyup', e => keys[e.code] = false);
-
-    function respawn(died = true) {
-      if (died) {
-        deaths++;
-        document.getElementById('deathText').textContent = `Deaths: ${deaths}`;
-      }
-      player.position.copy(spawnPoint);
-      vel.set(0, 0, 0);
-    }
-    respawn(false);
-
-    function checkBoxCollision(box, px, py, pz) {
-      const halfW = box.w / 2 + 0.5;
-      const halfD = box.d / 2 + 0.3;
-      const top = box.mesh.position.y + box.h / 2;
-      const bottom = box.mesh.position.y - box.h / 2;
-      return (
-        Math.abs(px - box.mesh.position.x) < halfW &&
-        Math.abs(pz - box.mesh.position.z) < halfD &&
-        py >= bottom - 2.2 && py <= top + 0.15
-      );
-    }
-
-    let clockTime = 0;
-    function animate() {
-      requestAnimationFrame(animate);
-      clockTime += 1;
-
-      for (let m of movers) {
-        const prevX = m.mesh.position.x;
-        m.mesh.position.x = m.startX + Math.sin(clockTime * m.speed) * m.rangeX;
-        m.deltaX = m.mesh.position.x - prevX;
-      }
-
-      for (let s of spinners) {
-        s.mesh.rotation.y += s.speed;
-        const dx = player.position.x - s.mesh.position.x;
-        const dz = player.position.z - s.mesh.position.z;
-        const dist = Math.sqrt(dx * dx + dz * dz);
-        if (dist < s.length / 2 && Math.abs(player.position.y - s.mesh.position.y) < 1.3) {
-          const barAngle = Math.atan2(dz, dx) + s.mesh.rotation.y;
-          if (Math.abs(Math.sin(barAngle) * dist) < 0.55) respawn(true);
-        }
-      }
-
-      const speed = speedCoil ? 0.30 : 0.18;
-      let moveX = 0, moveZ = 0;
-      if (keys['KeyW'] || keys['ArrowUp']) moveZ -= speed;
-      if (keys['KeyS'] || keys['ArrowDown']) moveZ += speed;
-      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= speed;
-      if (keys['KeyD'] || keys['ArrowRight']) moveX += speed;
-
-      player.position.x += moveX;
-      player.position.z += moveZ;
-
-      if (moveX !== 0 || moveZ !== 0) {
-        player.rotation.y = Math.atan2(moveX, moveZ);
-      }
-
-      if (keys['Space'] && onGround) {
-        vel.y = jumpCoil ? 0.45 : 0.32;
-        onGround = false;
-      }
-      vel.y -= 0.015;
-      player.position.y += vel.y;
-      onGround = false;
-
-      for (let p of platforms) {
-        const top = p.mesh.position.y + p.h / 2;
-        if (checkBoxCollision(p, player.position.x, player.position.y, player.position.z) && vel.y <= 0 && player.position.y >= top - 0.6) {
-          player.position.y = top + 0.3;
-          vel.y = 0;
-          onGround = true;
-
-          if (p.type === 'mover') player.position.x += p.deltaX;
-
-          if (p.type === 'checkpoint') {
-            spawnPoint.set(p.mesh.position.x, top + 2, p.mesh.position.z);
-            document.getElementById('stageText').textContent = p.stageName;
-          }
-        }
-      }
-
-      for (let l of lavas) {
-        if (checkBoxCollision(l, player.position.x, player.position.y, player.position.z)) respawn(true);
-      }
-      if (player.position.y < -15) respawn(true);
-
-      camera.position.lerp(new THREE.Vector3(player.position.x, player.position.y + 6.5, player.position.z + 11.5), 0.1);
-      camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z - 2);
-
-      renderer.render(scene, camera);
-    }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    animate();
-  </script>
+  const cam = { x: p.x * 0.7, y: p.y + 5.5, z: p.z - 12 };
+  const list = [
+    ...blocks,
+    { x: p.x, y: p.y - 0.6, z: p.z, w: 0.9, h: 0.9, d: 0.5, t: '#22c55e', s: '#15803d' },
+    { x: p.x, y: p.y + 0.25, z: p.z, w: 1.1, h: 0.9, d: 0.55, t: '#3b82f6', s: '#1d4ed8' },
+    { x: p.x, y: p.y + 1.0, z: p.z, w: 0.7, h: 0.7, d: 0.7, t: '#fde047', s: '#eab308' }
+  ];
+  list.sort((a, b) => b.z - a.z);
+  list.forEach(item => box(item, cam));
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
 </body>
 </html>
