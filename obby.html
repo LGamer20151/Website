@@ -34,9 +34,8 @@
     <button id="jumpBtn" onclick="toggleCoil('jump')">🌀 Jump Coil</button>
   </div>
 
-  <script src="https://cloudflare.com"></script>
+  <script src="https://unpkg.com"></script>
   <script>
-    // Scene & Camera
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x7dd3fc);
     scene.fog = new THREE.Fog(0x7dd3fc, 25, 110);
@@ -47,14 +46,12 @@
     renderer.shadowMap.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    // Lighting
     scene.add(new THREE.AmbientLight(0xffffff, 0.65));
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
     dirLight.position.set(30, 50, 30);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    // Blocky Character
     const player = new THREE.Group();
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
     head.position.y = 1.9;
@@ -67,7 +64,6 @@
     player.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
     scene.add(player);
 
-    // Game State & Arrays
     const platforms = [];
     const lavas = [];
     const movers = [];
@@ -85,7 +81,6 @@
         jumpCoil = !jumpCoil;
         document.getElementById('jumpBtn').classList.toggle('active', jumpCoil);
       }
-      // Remove focus from button so Spacebar jumps instead of clicking button
       document.activeElement.blur();
     }
 
@@ -123,8 +118,6 @@
       spinners.push({ mesh, length, speed });
     }
 
-    // --- BUILD 6-STAGE MEGA OBBY ---
-
     // Stage 1: Neon Warmup
     addBlock(0, 0, 0, 8, 1, 8, 0x94a3b8, 'checkpoint', 'Stage 1: Neon Warmup');
     addBlock(0, 0.5, -9, 4, 1, 4, 0x38bdf8);
@@ -158,7 +151,6 @@
     // Stage 6: Victory Tower
     addBlock(0, 10.5, -154, 12, 1, 12, 0xeab308, 'checkpoint', '🏆 YOU WIN! Mega Obby Complete!');
 
-    // Controls & Physics
     let vel = new THREE.Vector3();
     let onGround = false;
     const keys = {};
@@ -191,20 +183,17 @@
       );
     }
 
-    // Main Loop
     let clockTime = 0;
     function animate() {
       requestAnimationFrame(animate);
       clockTime += 1;
 
-      // Update Moving Platforms
       for (let m of movers) {
         const prevX = m.mesh.position.x;
         m.mesh.position.x = m.startX + Math.sin(clockTime * m.speed) * m.rangeX;
         m.deltaX = m.mesh.position.x - prevX;
       }
 
-      // Update Spinning Lasers
       for (let s of spinners) {
         s.mesh.rotation.y += s.speed;
         const dx = player.position.x - s.mesh.position.x;
@@ -216,7 +205,6 @@
         }
       }
 
-      // Movement Speed (Boosted if Speed Coil active)
       const speed = speedCoil ? 0.30 : 0.18;
       let moveX = 0, moveZ = 0;
       if (keys['KeyW'] || keys['ArrowUp']) moveZ -= speed;
@@ -231,7 +219,6 @@
         player.rotation.y = Math.atan2(moveX, moveZ);
       }
 
-      // Jump Power (Boosted if Jump Coil active)
       if (keys['Space'] && onGround) {
         vel.y = jumpCoil ? 0.45 : 0.32;
         onGround = false;
@@ -240,7 +227,6 @@
       player.position.y += vel.y;
       onGround = false;
 
-      // Platform Collisions
       for (let p of platforms) {
         const top = p.mesh.position.y + p.h / 2;
         if (checkBoxCollision(p, player.position.x, player.position.y, player.position.z) && vel.y <= 0 && player.position.y >= top - 0.6) {
@@ -248,7 +234,6 @@
           vel.y = 0;
           onGround = true;
 
-          // Carry player along moving platforms
           if (p.type === 'mover') player.position.x += p.deltaX;
 
           if (p.type === 'checkpoint') {
@@ -258,13 +243,11 @@
         }
       }
 
-      // Lava & Void Check
       for (let l of lavas) {
         if (checkBoxCollision(l, player.position.x, player.position.y, player.position.z)) respawn(true);
       }
       if (player.position.y < -15) respawn(true);
 
-      // Camera Follow
       camera.position.lerp(new THREE.Vector3(player.position.x, player.position.y + 6.5, player.position.z + 11.5), 0.1);
       camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z - 2);
 
@@ -272,3 +255,12 @@
     }
 
     window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
