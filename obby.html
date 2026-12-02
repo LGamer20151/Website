@@ -3,58 +3,83 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Last Zone — Battle Arena</title>
+<title>Troll Tower — Solo Obby</title>
 <style>
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#76a9d7;font-family:Arial,sans-serif}canvas{display:block}.hud{position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 3px #000}.top{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center}.alive{font-size:18px;font-weight:800}.zone{margin-top:5px;color:#aeeaff}.bars{position:absolute;left:20px;bottom:22px;width:260px}.bar{height:22px;margin:5px 0;border:2px solid #000a;border-radius:5px;overflow:hidden;background:#20242a}.fill{height:100%;transition:width .15s}.health{background:#43b86b}.shield{background:#63b9ef}.bartext{position:absolute;left:8px;top:2px;font-size:13px;font-weight:bold}.ammo{position:absolute;right:24px;bottom:24px;font-size:22px;font-weight:bold}.crosshair{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}.crosshair:before{width:14px;height:2px;left:0;top:6px}.crosshair:after{width:2px;height:14px;left:6px;top:0}.notice{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:bold}.killfeed{position:absolute;right:15px;top:15px;text-align:right}.loot{position:absolute;left:50%;bottom:90px;transform:translateX(-50%)}.build{position:absolute;left:20px;bottom:96px;font-size:14px}.overlay{position:absolute;inset:0;display:none;place-items:center;background:#101827cc}.overlay.show{display:grid}.card{background:#172033;color:#fff;border:2px solid #fff5;border-radius:14px;padding:24px 34px;text-align:center}.card button{margin-top:14px;padding:10px 18px;border:0;border-radius:8px;font-weight:bold;cursor:pointer}@media(pointer:coarse){.build{display:none}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial,sans-serif;background:#101827;color:white}canvas{display:block;width:100%;height:100%}#hud{position:fixed;top:14px;left:14px;padding:12px 16px;border:1px solid #ffffff3d;border-radius:12px;background:#111827d9;box-shadow:0 8px 25px #0005;pointer-events:none}#title{font-weight:900;font-size:20px;color:#67e8f9}#info{margin-top:5px;font-size:14px}#hint{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:10px;background:#111827c9;text-align:center;font-size:14px;white-space:nowrap;pointer-events:none}#message{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);font-size:clamp(22px,4vw,42px);font-weight:1000;color:#fff;text-shadow:0 3px 8px #000;text-align:center;pointer-events:none}.panel{position:fixed;inset:0;display:grid;place-items:center;background:#101827cc}.card{width:min(440px,calc(100% - 32px));padding:25px;border:1px solid #ffffff55;border-radius:18px;background:linear-gradient(145deg,#172554,#312e81);text-align:center;box-shadow:0 18px 60px #0008}.card h1{margin:0 0 8px;color:#67e8f9}.card p{line-height:1.55}.card button{padding:12px 23px;border:0;border-radius:10px;background:#22d3ee;color:#082f49;font-size:16px;font-weight:900;cursor:pointer}.card button:hover{background:#a5f3fc}.hidden{display:none!important}@media(max-width:600px){#hud{top:8px;left:8px;padding:9px 12px}#title{font-size:17px}#info,#hint{font-size:12px}#hint{bottom:8px;white-space:normal;width:calc(100% - 24px)}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div class="hud"><div class="top"><div class="alive" id="alive">20 Alive</div><div class="zone" id="zone">Zone closes in 45</div></div><div class="killfeed" id="feed"></div><div class="crosshair"></div><div class="notice" id="notice"></div><div class="build">Build: <b>Q</b> Wall · <b>V</b> Ramp</div><div class="loot" id="loot"></div><div class="bars"><div class="bar"><div class="fill shield" id="shieldFill" style="width:50%"></div><div class="bartext" id="shieldText">Shield 50</div></div><div class="bar"><div class="fill health" id="healthFill" style="width:100%"></div><div class="bartext" id="healthText">Health 100</div></div></div><div class="ammo" id="ammo">30 / 120</div></div>
-<div class="overlay" id="overlay"><div class="card"><h1 id="result">Victory!</h1><p id="stats"></p><button onclick="location.reload()">Play Again</button></div></div>
+<canvas id="game" aria-label="Troll Tower single-player platform game"></canvas>
+<div id="hud"><div id="title">TROLL TOWER</div><div id="info">Stage 1 / 25 &nbsp;·&nbsp; Falls: 0 &nbsp;·&nbsp; Checkpoint: Start</div></div>
+<div id="hint">Move: A / D or ← / → &nbsp; · &nbsp; Jump: Space / W / ↑ &nbsp; · &nbsp; Reset: R</div>
+<div id="message"></div>
+<div class="panel" id="startPanel"><div class="card"><h1>Troll Tower</h1><p>A solo tower-climbing obby full of sneaky platforms, moving ledges, and surprise traps. Reach the real finish!</p><p><b>A / D</b> or <b>← / →</b> to move<br><b>Space</b>, <b>W</b>, or <b>↑</b> to jump<br><b>R</b> to return to your checkpoint</p><button id="startButton">Climb the tower</button></div></div>
+<div class="panel hidden" id="winPanel"><div class="card"><h1>You beat Troll Tower!</h1><p id="winStats">Tower conquered!</p><button onclick="location.reload()">Play again</button></div></div>
 <script>
+'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-let W=innerWidth,H=innerHeight;
-function resize(){W=innerWidth;H=innerHeight;canvas.width=W;canvas.height=H}addEventListener('resize',resize);resize();
-const keys={},player={x:0,y:1.8,z:28,vy:0,ground:true,health:100,shield:50,ammo:30,reserve:120,speed:4.2};
-let yaw=0,pitch=-.12,gameOver=false,zoneTime=45,zoneRadius=115,reloadTimer=0,mouseDown=false,last=performance.now(),feed=[];
-const bots=[],loot=[],buildings=[];
-for(let i=0;i<19;i++){let angle=Math.random()*Math.PI*2,r=30+Math.random()*75;bots.push({x:Math.cos(angle)*r,z:Math.sin(angle)*r,y:1.8,health:100,shield:25,angle:Math.random()*6.28,cd:1+Math.random()*2,alive:true,speed:.8+Math.random()*.5});}
-for(let i=0;i<24;i++){let angle=Math.random()*Math.PI*2,r=15+Math.random()*95;loot.push({x:Math.cos(angle)*r,z:Math.sin(angle)*r,taken:false,type:i%2?'ammo':'shield'})}
-const terrain=[{x:-95,z:-55,w:42,d:34,h:8},{x:70,z:-62,w:46,d:38,h:6},{x:-20,z:72,w:35,d:35,h:10},{x:105,z:55,w:32,d:55,h:7}];
-function normalize(a){return Math.atan2(Math.sin(a),Math.cos(a))}function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
-function project(x,y,z,cam){const dx=x-cam.x,dz=z-cam.z,cz=dx*Math.sin(cam.yaw)+dz*Math.cos(cam.yaw);if(cz<.5)return null;const rx=dx*Math.cos(cam.yaw)-dz*Math.sin(cam.yaw),scale=550/cz;return{x:W/2+rx*scale,y:H/2-(y-cam.y)*scale+pitch*H*.08,depth:cz}}
-function polygon(points,color,outline='rgba(0,0,0,.22)'){if(points.length<3||points.some(p=>!p))return;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=outline;ctx.stroke()}
-function box(b,cam){const hw=b.w/2,hh=b.h/2,hd=b.d/2,r=b.r||0,co=Math.cos(r),si=Math.sin(r),raw=[[-hw,hh,-hd],[hw,hh,-hd],[hw,-hh,-hd],[-hw,-hh,-hd],[-hw,hh,hd],[hw,hh,hd],[hw,-hh,hd],[-hw,-hh,hd]],verts=raw.map(v=>{const rx=v[0]*co+v[2]*si,rz=-v[0]*si+v[2]*co;return project(b.x+rx,b.y+v[1],b.z+rz,cam)}),defs=[{i:[0,1,2,3],c:b.s},{i:[5,4,7,6],c:b.s},{i:[4,0,3,7],c:b.s},{i:[1,5,6,2],c:b.s},{i:[3,2,6,7],c:b.s},{i:[0,1,5,4],c:b.t}];defs.forEach(f=>polygon(f.i.map(i=>verts[i]),f.c))}
-function addFeed(text){feed.unshift(text);if(feed.length>5)feed.pop();document.getElementById('feed').innerHTML=feed.map(x=>'<div>'+x+'</div>').join('')}
-function damagePlayer(n){if(player.shield>0){const used=Math.min(player.shield,n);player.shield-=used;n-=used}player.health-=n;if(player.health<=0)finish(false)}
-function damageBot(bot,n){if(bot.shield>0){const used=Math.min(bot.shield,n*.35);bot.shield-=used;n-=used*.65}bot.health-=n;if(bot.health<=0){bot.alive=false;addFeed('You eliminated a bot');loot.push({x:bot.x,z:bot.z,taken:false,type:Math.random()<.5?'ammo':'shield'})}}
-function finish(win){if(gameOver)return;gameOver=true;document.getElementById('overlay').classList.add('show');document.getElementById('result').textContent=win?'Victory!':'Eliminated';document.getElementById('stats').textContent=(bots.filter(b=>b.alive).length+1)+' remaining'}
-function reload(){if(reloadTimer>0||player.reserve<=0||player.ammo===30)return;reloadTimer=1.3;document.getElementById('notice').textContent='Reloading...'}
-function shoot(){if(gameOver||reloadTimer>0||player.ammo<=0)return;player.ammo--;let target=null,range=65;for(const bot of bots){if(!bot.alive)continue;const dx=bot.x-player.x,dz=bot.z-player.z,d=Math.hypot(dx,dz),angle=normalize(Math.atan2(dx,dz)-yaw);if(d<range&&Math.abs(angle)<.08){range=d;target=bot}}if(target)damageBot(target,38);if(player.ammo<=0)reload();updateAmmo()}
-function updateAmmo(){document.getElementById('ammo').textContent=player.ammo+' / '+player.reserve}
-function build(kind){const a=yaw,d=kind==='wall'?4:5,x=player.x+Math.sin(a)*d,z=player.z+Math.cos(a)*d;if(buildings.length<60)buildings.push({x,z,y:kind==='wall'?3:2,w:kind==='wall'?7:7,h:kind==='wall'?6:4,d:kind==='wall'?0.5:7,r:-a,t:'#d9d3c2',s:'#aaa58f'})}
-function update(dt){if(gameOver)return;
- const alive=bots.filter(b=>b.alive).length;document.getElementById('alive').textContent=(alive+1)+' Alive';zoneTime-=dt;if(zoneTime<=0){zoneTime=45;zoneRadius=Math.max(25,zoneRadius-12)}document.getElementById('zone').textContent='Zone closes in '+Math.max(0,Math.ceil(zoneTime));
- let fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),st=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),len=Math.hypot(fw,st)||1;let dx=((fw/len)*Math.sin(yaw)+(st/len)*Math.cos(yaw))*player.speed*dt,dz=((fw/len)*Math.cos(yaw)-(st/len)*Math.sin(yaw))*player.speed*dt;if(Math.abs(player.x+dx)<115&&Math.abs(player.z+dz)<115){player.x+=dx;player.z+=dz}
- if(keys.Space&&player.ground){player.vy=7;player.ground=false}player.vy-=17*dt;player.y+=player.vy*dt;if(player.y<=1.8){player.y=1.8;player.vy=0;player.ground=true}
- if(mouseDown)shoot();if(reloadTimer>0){reloadTimer-=dt;if(reloadTimer<=0){const needed=30-player.ammo,taken=Math.min(needed,player.reserve);player.ammo+=taken;player.reserve-=taken;document.getElementById('notice').textContent='';updateAmmo()}}
- for(const bot of bots){if(!bot.alive)continue;const dx=player.x-bot.x,dz=player.z-bot.z,d=Math.hypot(dx,dz);bot.cd-=dt;if(d<32){bot.angle=Math.atan2(dz,dx);if(d>12){bot.x+=Math.sin(bot.angle)*bot.speed*dt;bot.z+=Math.cos(bot.angle)*bot.speed*dt}if(d<28&&bot.cd<=0){damagePlayer(5+Math.random()*5);bot.cd=1.4}}else{bot.angle+=Math.sin(t*.001+bot.x)*dt*.25;bot.x+=Math.sin(bot.angle)*bot.speed*dt*.25;bot.z+=Math.cos(bot.angle)*bot.speed*dt*.25}if(Math.hypot(bot.x,bot.z)>zoneRadius){bot.health-=5*dt;if(bot.health<=0){bot.alive=false;addFeed('The zone eliminated a bot')}}}
- for(const l of loot)if(!l.taken&&dist(l,player)<3){l.taken=true;if(l.type==='ammo')player.reserve=Math.min(300,player.reserve+30);else player.shield=Math.min(100,player.shield+25);updateAmmo()}
- if(Math.hypot(player.x,player.z)>zoneRadius)damagePlayer(5*dt);
- document.getElementById('healthFill').style.width=Math.max(0,player.health)+'%';document.getElementById('healthText').textContent='Health '+Math.ceil(player.health);document.getElementById('shieldFill').style.width=Math.max(0,player.shield)+'%';document.getElementById('shieldText').textContent='Shield '+Math.ceil(player.shield);
- if(bots.filter(b=>b.alive).length===0)finish(true);
+const BASE_W=900,BASE_H=600,GRAVITY=1650,JUMP_SPEED=650,MOVE_SPEED=300;
+let viewW=innerWidth,viewH=innerHeight,scale=1,offsetX=0,offsetY=0,dpr=1,lastTime=0,started=false,won=false,falls=0,elapsed=0;
+function resize(){viewW=innerWidth;viewH=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(viewW*dpr);canvas.height=Math.round(viewH*dpr);scale=Math.min(viewW/BASE_W,viewH/BASE_H);offsetX=(viewW-BASE_W*scale)/2;offsetY=(viewH-BASE_H*scale)/2;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const keys=new Set();
+const player={x:120,y:82,vx:0,vy:0,w:28,h:42,grounded:false};
+let checkpoint={x:120,y:82,index:0,label:'Start'};
+const platforms=[{x:0,y:60,w:250,h:20,type:'normal',label:'Start'}],hazards=[];
+const route=[130,340,560,770,560,340,130,340,560,770,560,340,130,340,560,770,560,340,130,340,560,770,560,340,130];
+for(let i=1;i<route.length;i++){
+ const stepY=60+i*78;
+ let type='normal';
+ if(i===3||i===8||i===14||i===20)type='fake';
+ if(i===6||i===12||i===18)type='moving';
+ if(i===24)type='fakeGoal';
+ if(i===25)type='goal';
+ const isCheckpoint=i%4===0&&i!==24;
+ if(isCheckpoint)type='checkpoint';
+ platforms.push({x:route[i]-65,y:stepY,w:i===25?190:130,h:i===25?26:18,type,index:i,label:isCheckpoint?'Checkpoint '+(i/4):'Stage '+(i+1),originX:route[i]-65,amp:55,phase:i*.9,speed:1.3+(i%3)*.25});
+ if([5,10,16,22].includes(i))hazards.push({x:route[i]-22,y:stepY,w:42,h:12});
 }
-let t=0;
-function draw(){t++;ctx.clearRect(0,0,W,H);const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#65b3e8');sky.addColorStop(1,'#dff1cb');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);const cam={x:player.x,y:player.y+1.1,z:player.z,yaw};
- const list=[];list.push({x:0,y:-.5,z:0,w:230,h:1,d:230,t:'#82b95a',s:'#5f9142'});for(const b of terrain)list.push({x:b.x,y:b.h/2,z:b.z,w:b.w,h:b.h,d:b.d,t:'#8b918d',s:'#646b68'});for(const b of buildings)list.push(b);for(const bot of bots)if(bot.alive)list.push({x:bot.x,y:bot.y,z:bot.z,w:1.2,h:3,d:.8,r:bot.angle,t:'#d9a35e',s:'#7a5135'});for(const l of loot)if(!l.taken)list.push({x:l.x,y:.8,z:l.z,w:.8,h:.8,d:.8,t:l.type==='ammo'?'#ffd43b':'#58b6ff',s:l.type==='ammo?'#b79a25':'#327fa7'});
- list.sort((a,b)=>{const pa=project(a.x,a.y,a.z,cam),pb=project(b.x,b.y,b.z,cam);return(pb?.depth||0)-(pa?.depth||0)});list.forEach(b=>box(b,cam));
- // visible zone ring
- ctx.save();ctx.strokeStyle='#66dfff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(W/2,H/2,Math.max(40,zoneRadius*550/(zoneRadius+55)),0,Math.PI*2);ctx.stroke();ctx.restore();requestAnimationFrame(draw)}
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyQ')build('wall');if(e.code==='KeyV')build('ramp');if(e.code==='KeyE'){const l=loot.find(l=>!l.taken&&dist(l,player)<4);if(l){l.taken=true;if(l.type==='ammo')player.reserve=Math.min(300,player.reserve+30);else player.shield=Math.min(100,player.shield+25);updateAmmo()}}});addEventListener('keyup',e=>keys[e.code]=false);
-canvas.addEventListener('mousedown',()=>{mouseDown=true;canvas.requestPointerLock&&canvas.requestPointerLock()});addEventListener('mouseup',()=>mouseDown=false);document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw=normalize(yaw-e.movementX*.0025);pitch=Math.max(-.4,Math.min(.35,pitch-e.movementY*.001))}});
-function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);requestAnimationFrame(loop)}
-updateAmmo();reset:false;requestAnimationFrame(loop);requestAnimationFrame(draw);
+const topPlatform=platforms.find(p=>p.type==='goal');
+function platformSurface(pl){return pl.y}
+function showMessage(text,duration=1){const el=document.getElementById('message');el.textContent=text;el.style.opacity='1';clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.style.opacity='0',duration*1000)}
+function updateHud(){const stage=Math.min(25,Math.max(1,Math.floor((player.y-60)/78)+1));document.getElementById('info').textContent=`Stage ${stage} / 25  ·  Falls: ${falls}  ·  Checkpoint: ${checkpoint.label}`}
+function respawn(countFall=true){if(countFall)falls++;player.x=checkpoint.x;player.y=checkpoint.y;player.vx=0;player.vy=0;player.grounded=false;for(const pl of platforms)if(pl.type==='fake')pl.gone=false;showMessage(countFall?'Got trolled! Back to checkpoint.':'Checkpoint reset',1.25);updateHud()}
+function startGame(){started=true;document.getElementById('startPanel').classList.add('hidden');lastTime=performance.now();requestAnimationFrame(loop)}
+document.getElementById('startButton').addEventListener('click',startGame);
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys.add(e.code);if(!started&&['Space','Enter'].includes(e.code))startGame();if(e.code==='KeyR'&&started&&!won)respawn(false)});
+addEventListener('keyup',e=>keys.delete(e.code));
+function update(dt){elapsed+=dt;
+ for(const pl of platforms)if(pl.type==='moving')pl.x=pl.originX+Math.sin(elapsed*pl.speed+pl.phase)*pl.amp;
+ const left=keys.has('KeyA')||keys.has('ArrowLeft'),right=keys.has('KeyD')||keys.has('ArrowRight');player.vx=(Number(right)-Number(left))*MOVE_SPEED;player.x+=player.vx*dt;player.x=Math.max(0,Math.min(BASE_W-player.w,player.x));
+ const wasY=player.y;player.vy-=GRAVITY*dt;player.y+=player.vy*dt;player.grounded=false;
+ if(player.vy<=0){for(const pl of platforms){if(pl.gone)continue;const surface=platformSurface(pl);if(player.x+player.w>pl.x&&player.x<pl.x+pl.w&&wasY>=surface&&player.y<=surface){player.y=surface;player.vy=0;player.grounded=true;
+  if(pl.type==='fake'){pl.gone=true;showMessage('That platform was fake!',1)}
+  if(pl.type==='fakeGoal'){pl.gone=true;showMessage('FAKE FINISH! Keep climbing!',1.5)}
+  if(pl.type==='checkpoint'&&checkpoint.index<pl.index){checkpoint={x:pl.x+pl.w/2-player.w/2,y:surface,index:pl.index,label:pl.label};showMessage('Checkpoint saved!',1.2);updateHud()}
+  if(pl.type==='goal'){won=true;document.getElementById('winStats').textContent=`You conquered all 25 stages with ${falls} fall${falls===1?'':'s'}!`;document.getElementById('winPanel').classList.remove('hidden')}
+  break;
+ }} }
+ for(const hz of hazards){if(player.x+player.w>hz.x&&player.x<hz.x+hz.w&&player.y<=hz.y+hz.h&&player.y+player.h>=hz.y-8){respawn(true);break}}
+ if(player.y<-120)respawn(true);
+ updateHud();
+}
+function worldScreenY(worldY,cameraBottom){return BASE_H-(worldY-cameraBottom)}
+function drawPlatform(pl,cameraBottom){if(pl.gone)return;const x=pl.x,y=worldScreenY(pl.y,cameraBottom),isGoal=pl.type==='goal',isCheckpoint=pl.type==='checkpoint',isMoving=pl.type==='moving';let top=isGoal?'#fde047':isCheckpoint?'#34d399':isMoving?'#a78bfa':'#38bdf8',side=isGoal?'#ca8a04':isCheckpoint?'#15803d':isMoving?'#6d28d9':'#0369a1';if(pl.type==='fake'||pl.type==='fakeGoal'){top='#38bdf8';side='#0369a1'}ctx.fillStyle=side;ctx.fillRect(x,y,pl.w,pl.h);ctx.fillStyle=top;ctx.fillRect(x,y,pl.w,Math.max(5,pl.h*.4));ctx.fillStyle='#ffffff38';ctx.fillRect(x+4,y+3,Math.max(0,pl.w-8),2);if(pl.type==='fake'||pl.type==='fakeGoal'){ctx.strokeStyle='#164e6380';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+pl.w*.35,y+4);ctx.lineTo(x+pl.w*.42,y+10);ctx.lineTo(x+pl.w*.52,y+5);ctx.stroke()}if(isCheckpoint){ctx.fillStyle='#d1fae5';ctx.fillRect(x+pl.w/2-3,y-28,6,28);ctx.beginPath();ctx.moveTo(x+pl.w/2+3,y-28);ctx.lineTo(x+pl.w/2+27,y-20);ctx.lineTo(x+pl.w/2+3,y-12);ctx.fill()}if(isGoal){ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7ae';ctx.fillText('REAL FINISH!',x+pl.w/2,y-13)}}
+function drawSpike(hz,cameraBottom){const y=worldScreenY(hz.y,cameraBottom);ctx.fillStyle='#fb7185';ctx.strokeStyle='#9f1239';ctx.lineWidth=2;const count=Math.max(2,Math.floor(hz.w/14)),each=hz.w/count;for(let i=0;i<count;i++){ctx.beginPath();ctx.moveTo(hz.x+i*each,y+4);ctx.lineTo(hz.x+i*each+each/2,y-12);ctx.lineTo(hz.x+(i+1)*each,y+4);ctx.closePath();ctx.fill();ctx.stroke()}}
+function draw(){const cameraBottom=Math.max(0,player.y-BASE_H*.62);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,viewW,viewH);ctx.save();ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
+ const bg=ctx.createLinearGradient(0,0,0,BASE_H);bg.addColorStop(0,'#38bdf8');bg.addColorStop(1,'#dbeafe');ctx.fillStyle=bg;ctx.fillRect(0,0,BASE_W,BASE_H);
+ // Soft clouds and a cheerful distant skyline.
+ for(let i=0;i<9;i++){let x=((i*137+80)%1000)-50,y=85+(i%4)*95-cameraBottom*.12%170;ctx.fillStyle='#ffffff48';ctx.beginPath();ctx.ellipse(x,y,48,15,0,0,Math.PI*2);ctx.ellipse(x+25,y-7,24,18,0,0,Math.PI*2);ctx.ellipse(x-22,y-4,23,14,0,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle='#4338ca';ctx.fillRect(0,0,28,BASE_H);ctx.fillRect(BASE_W-28,0,28,BASE_H);ctx.fillStyle='#ffffff12';for(let y=0;y<BASE_H;y+=44){ctx.fillRect(5,y+5,18,22);ctx.fillRect(BASE_W-23,y+5,18,22)}
+ // Danger pit and floor grid.
+ ctx.fillStyle='#312e81';ctx.fillRect(28,BASE_H-30,BASE_W-56,30);ctx.fillStyle='#4f46e5';for(let x=45;x<BASE_W-30;x+=42)ctx.fillRect(x,BASE_H-26,24,3);
+ for(const pl of platforms){const sy=worldScreenY(pl.y,cameraBottom);if(sy>-40&&sy<BASE_H+40)drawPlatform(pl,cameraBottom)}
+ for(const hz of hazards){const sy=worldScreenY(hz.y,cameraBottom);if(sy>-30&&sy<BASE_H+30)drawSpike(hz,cameraBottom)}
+ // Player shadow and colorful blocky avatar.
+ const px=player.x,py=worldScreenY(player.y,cameraBottom),ph=player.h,pw=player.w;ctx.globalAlpha=.22;ctx.fillStyle='#0f172a';ctx.beginPath();ctx.ellipse(px+pw/2,py+5,20,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ ctx.fillStyle='#16a34a';ctx.fillRect(px+3,py+ph-15,9,15);ctx.fillRect(px+pw-12,py+ph-15,9,15);ctx.fillStyle='#2563eb';ctx.fillRect(px,py+13,pw,17);ctx.fillStyle='#facc15';ctx.fillRect(px-6,py+14,6,17);ctx.fillRect(px+pw,py+14,6,17);ctx.fillStyle='#fde68a';ctx.fillRect(px+4,py,pw-8,14);ctx.fillStyle='#7c2d12';ctx.fillRect(px+8,py+5,3,3);ctx.fillRect(px+pw-11,py+5,3,3);
+ ctx.restore();}
+function loop(now){if(!started||won)return;const dt=Math.min(.033,(now-lastTime)/1000);lastTime=now;update(dt);draw();requestAnimationFrame(loop)}
 </script>
 </body>
 </html>
