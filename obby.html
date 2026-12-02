@@ -22,89 +22,57 @@
 const canvas=document.getElementById('game');
 let scene,camera,renderer,clock,started=false,won=false,falls=0,elapsed=0;
 const keys=new Set();
-const player={position:new THREE.Vector3(0,1.1,15),velocity:new THREE.Vector3(),radius:.65,height:2.2,grounded:false,yaw:0,pitch:-0.12};
-let checkpoint={position:new THREE.Vector3(0,1.1,15),label:'Start',stage:0};
+// The starting platform's collision surface is y=.64; place the player's feet there.
+const player={position:new THREE.Vector3(0,1.74,15),velocity:new THREE.Vector3(),radius:.65,height:2.2,grounded:false,yaw:0,pitch:-0.12};
+let checkpoint={position:new THREE.Vector3(0,1.74,15),label:'Start',stage:0};
 const platforms=[],fakePlatforms=[],movingPlatforms=[],checkpoints=[],hazards=[],decor=[];
-
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,35,180);
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);camera.position.set(0,8,23);
  renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- clock=new THREE.Clock();
- const hemi=new THREE.HemisphereLight(0xffffff,0x8ac926,2);scene.add(hemi);
+ clock=new THREE.Clock();const hemi=new THREE.HemisphereLight(0xffffff,0x8ac926,2);scene.add(hemi);
  const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-25,60,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
- buildTower();createAvatar();
- window.addEventListener('resize',resize);window.addEventListener('keydown',keyDown);window.addEventListener('keyup',e=>keys.delete(e.code));canvas.addEventListener('mousedown',()=>{if(started&&!won)canvas.requestPointerLock?.()});document.addEventListener('mousemove',mouseMove);
- resize();animate();
+ buildTower();createAvatar();window.addEventListener('resize',resize);window.addEventListener('keydown',keyDown);window.addEventListener('keyup',e=>keys.delete(e.code));canvas.addEventListener('mousedown',()=>{if(started&&!won)canvas.requestPointerLock?.()});document.addEventListener('mousemove',mouseMove);resize();animate();
 }
-
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-
 function mat(color,rough=.7){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.03})}
-
 function addPlatform(x,y,z,w,d,type='normal',stage=0){
  const colors={normal:0x38bdf8,fake:0x38bdf8,moving:0xa78bfa,checkpoint:0x34d399,goal:0xfde047,fakeGoal:0x38bdf8};
  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,.65,d),mat(colors[type]));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.12,d+.12),mat(type==='goal'?0xfacc15:type==='checkpoint'?0x15803d:type==='moving'?0x6d28d9:0x0369a1));edge.position.set(x,y+.38,z);edge.castShadow=true;scene.add(edge);
  const p={mesh,edge,x,y,z,w,d,type,stage,baseX:x,baseZ:z,active:true,fallTimer:null};platforms.push(p);if(type==='fake'||type==='fakeGoal')fakePlatforms.push(p);if(type==='moving')movingPlatforms.push(p);if(type==='checkpoint')checkpoints.push(p);return p;
 }
-
-function addHazard(x,y,z,w=.8,d=.8){
- const group=new THREE.Group();const count=Math.max(2,Math.round(w/.5));for(let i=0;i<count;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.35,1.1,5),mat(0xfb7185,.45));cone.position.set(i*(w/count)+w/count/2-w/2,0.55,0);cone.castShadow=true;group.add(cone)}group.position.set(x,y,z);scene.add(group);const h={group,x,y,z,w,d};hazards.push(h)
-}
-
+function addHazard(x,y,z,w=.8,d=.8){const group=new THREE.Group();const count=Math.max(2,Math.round(w/.5));for(let i=0;i<count;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.35,1.1,5),mat(0xfb7185,.45));cone.position.set(i*(w/count)+w/count/2-w/2,.55,0);cone.castShadow=true;group.add(cone)}group.position.set(x,y,z);scene.add(group);const h={group,x,y,z,w,d};hazards.push(h)}
 function buildTower(){
  const base=new THREE.Mesh(new THREE.CylinderGeometry(34,38,.8,32),mat(0x5b8c5a));base.position.y=-.4;base.receiveShadow=true;scene.add(base);
  addPlatform(0,.2,15,12,10,'normal',0);
- const route=[];
- for(let i=1;i<=25;i++){const angle=i*1.08,r=i<7?11: i<16?14:16;route.push({x:Math.cos(angle)*r,z:Math.sin(angle)*r});}
- for(let i=1;i<=25;i++){
-  let type='normal';if([3,8,14,20].includes(i))type='fake';if([6,12,18].includes(i))type='moving';if(i===24)type='fakeGoal';if(i===25)type='goal';if(i%5===0&&i!==25&&i!==24)type='checkpoint';
-  const y=i*6.6;
-  const r=route[i-1];
-  const w=i===25?11:7+(i%3)*.8,d=i===25?11:7+(i%2)*.8;
-  addPlatform(r.x,y,r.z,w,d,type,i);
-  if([5,10,16,22].includes(i))addHazard(r.x,y+.4,r.z-2.6,4.2,1);
- }
- for(let i=0;i<18;i++){const a=i*.9,r=26+(i%3)*3;const mesh=new THREE.Mesh(new THREE.BoxGeometry(2.2,Math.random()*8+2,2.2),mat(i%2?0x6b7280:0x475569));mesh.position.set(Math.cos(a)*r,-1,Math.sin(a)*r);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)}
- const goalText=addPlatform(0,25*6.6,0,11,11,'goal',25);
+ const route=[];for(let i=1;i<=25;i++){const angle=i*1.08,r=i<7?11:i<16?14:16;route.push({x:Math.cos(angle)*r,z:Math.sin(angle)*r})}
+ for(let i=1;i<=25;i++){let type='normal';if([3,8,14,20].includes(i))type='fake';if([6,12,18].includes(i))type='moving';if(i===24)type='fakeGoal';if(i===25)type='goal';if(i%5===0&&i!==25&&i!==24)type='checkpoint';const y=i*6.6,r=route[i-1],w=i===25?11:7+(i%3)*.8,d=i===25?11:7+(i%2)*.8;addPlatform(r.x,y,r.z,w,d,type,i);if([5,10,16,22].includes(i))addHazard(r.x,y+.4,r.z-2.6,4.2,1)}
+ for(let i=0;i<18;i++){const a=i*.9,r=26+(i%3)*3,mesh=new THREE.Mesh(new THREE.BoxGeometry(2.2,Math.random()*8+2,2.2),mat(i%2?0x6b7280:0x475569));mesh.position.set(Math.cos(a)*r,-1,Math.sin(a)*r);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)}
 }
-
 let avatar;
 function createAvatar(){avatar=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.35,.75),mat(0x2563eb));body.position.y=.95;body.castShadow=true;avatar.add(body);const head=new THREE.Mesh(new THREE.BoxGeometry(.95,.95,.95),mat(0xfde68a));head.position.y=2.05;head.castShadow=true;avatar.add(head);const legGeo=new THREE.BoxGeometry(.42,1,.42);for(const x of [-.38,.38]){const leg=new THREE.Mesh(legGeo,mat(0x16a34a));leg.position.set(x,.05,0);leg.castShadow=true;avatar.add(leg)}const armGeo=new THREE.BoxGeometry(.38,.95,.38);for(const x of [-.82,.82]){const arm=new THREE.Mesh(armGeo,mat(0xfacc15));arm.position.set(x,.95,0);arm.castShadow=true;avatar.add(arm)}scene.add(avatar)}
-
 function showMessage(text,seconds=1){const el=document.getElementById('message');el.textContent=text;clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.textContent='',seconds*1000)}
 function updateStats(){const stage=Math.max(1,Math.min(25,Math.round((player.position.y-.7)/6.6)+1));document.getElementById('stats').textContent=`Stage ${stage} / 25 · Falls: ${falls} · Checkpoint: ${checkpoint.label}`}
-function respawn(count=true){if(count)falls++;player.position.copy(checkpoint.position);player.velocity.set(0,0,0);player.grounded=false;for(const p of fakePlatforms){p.active=true;p.mesh.visible=true;p.edge.visible=true;if(p.mesh.material){} }showMessage(count?'Got trolled!':'Reset',1.1);updateStats()}
-
+function respawn(count=true){if(count)falls++;player.position.copy(checkpoint.position);player.velocity.set(0,0,0);player.grounded=false;for(const p of fakePlatforms){p.active=true;p.mesh.visible=true;p.edge.visible=true}showMessage(count?'Got trolled!':'Reset',1.1);updateStats()}
 function keyDown(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys.add(e.code);if(!started&&e.code==='Enter')startGame();if(e.code==='KeyR'&&started&&!won)respawn(false);if(started&&e.code==='Space')jump()}
 function jump(){if(player.grounded&&!won){player.velocity.y=10.2;player.grounded=false}}
-function startGame(){started=true;document.getElementById('startPanel').classList.add('hidden');clock.start();canvas.requestPointerLock?.();if(!renderer){} }
+function startGame(){started=true;document.getElementById('startPanel').classList.add('hidden');clock.start();canvas.requestPointerLock?.()}
 document.getElementById('startButton').addEventListener('click',startGame);
-
 function mouseMove(e){if(document.pointerLockElement===canvas&&started&&!won){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-.55,Math.min(.45,player.pitch-e.movementY*.0018))}}
-
 function updateMovement(dt){elapsed+=dt;
  for(const p of movingPlatforms){p.mesh.position.x=p.baseX+Math.sin(elapsed*1.3+p.stage)*3.5;p.edge.position.x=p.mesh.position.x;p.x=p.mesh.position.x}
- const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);const right=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
- const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);const move=new THREE.Vector3((right*cos+forward*sin)*8,(0),(-right*sin+forward*cos)*8);if(forward||right){player.velocity.x+=(move.x-player.velocity.x)*Math.min(1,dt*12);player.velocity.z+=(move.z-player.velocity.z)*Math.min(1,dt*12)}else{player.velocity.x*=Math.pow(.02,dt);player.velocity.z*=Math.pow(.02,dt)}
- const oldY=player.position.y;player.position.x+=player.velocity.x*dt;player.position.z+=player.velocity.z*dt;player.velocity.y-=20*dt;player.position.y+=player.velocity.y*dt;player.grounded=false;
- const feet=player.position.y-player.height/2;
- for(const p of platforms){if(!p.active||!p.mesh.visible)continue;const px=p.mesh.position.x,pz=p.mesh.position.z,top=p.y+.7;if(Math.abs(player.position.x-px)<p.w/2+player.radius*.35&&Math.abs(player.position.z-pz)<p.d/2+player.radius*.35&&feet<=top&&oldY-player.height/2>=top-.35&&player.velocity.y<=0){player.position.y=top+player.height/2;player.velocity.y=0;player.grounded=true;
+ const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),right=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),sin=Math.sin(player.yaw),cos=Math.cos(player.yaw),move=new THREE.Vector3((right*cos+forward*sin)*8,0,(-right*sin+forward*cos)*8);
+ if(forward||right){player.velocity.x+=(move.x-player.velocity.x)*Math.min(1,dt*12);player.velocity.z+=(move.z-player.velocity.z)*Math.min(1,dt*12)}else{player.velocity.x*=Math.pow(.02,dt);player.velocity.z*=Math.pow(.02,dt)}
+ const oldY=player.position.y;player.position.x+=player.velocity.x*dt;player.position.z+=player.velocity.z*dt;player.velocity.y-=20*dt;player.position.y+=player.velocity.y*dt;player.grounded=false;const feet=player.position.y-player.height/2;
+ for(const p of platforms){if(!p.active||!p.mesh.visible)continue;const px=p.mesh.position.x,pz=p.mesh.position.z,top=p.y+.44;if(Math.abs(player.position.x-px)<p.w/2+player.radius*.35&&Math.abs(player.position.z-pz)<p.d/2+player.radius*.35&&feet<=top&&oldY-player.height/2>=top-.35&&player.velocity.y<=0){player.position.y=top+player.height/2;player.velocity.y=0;player.grounded=true;
   if(p.type==='fake'||p.type==='fakeGoal'){p.active=false;p.mesh.visible=false;p.edge.visible=false;showMessage(p.type==='fakeGoal'?'FAKE FINISH! Keep climbing!':'That platform was fake!',1.2)}
   if(p.type==='checkpoint'&&p.stage>checkpoint.stage){checkpoint.position.copy(player.position);checkpoint.label='Stage '+p.stage;checkpoint.stage=p.stage;showMessage('Checkpoint saved!',1)}
-  if(p.type==='goal'&&!won){won=true;document.exitPointerLock?.();document.getElementById('winStats').textContent=`You climbed all 25 stages with ${falls} fall${falls===1?'':'s'}!`;document.getElementById('winPanel').classList.remove('hidden')}
- }}
- for(const h of hazards){if(Math.abs(player.position.x-h.x)<h.w/2+.5&&Math.abs(player.position.z-h.z)<h.d/2+.5&&player.position.y-h.height/2<h.y+1.2&&player.position.y>h.y-1){respawn(true);break}}
- if(player.position.y<-12||Math.abs(player.position.x)>55||Math.abs(player.position.z)>55)respawn(true);updateStats();
+  if(p.type==='goal'&&!won){won=true;document.exitPointerLock?.();document.getElementById('winStats').textContent=`You climbed all 25 stages with ${falls} fall${falls===1?'':'s'}!`;document.getElementById('winPanel').classList.remove('hidden')}break}}
+ for(const h of hazards){if(Math.abs(player.position.x-h.x)<h.w/2+.5&&Math.abs(player.position.z-h.z)<h.d/2+.5&&player.position.y-player.height/2<h.y+1.2&&player.position.y>h.y-1){respawn(true);break}}
+ if(player.position.y<-12||Math.abs(player.position.x)>55||Math.abs(player.position.z)>55)respawn(true);updateStats()
 }
-
-function animate(){requestAnimationFrame(animate);const dt=Math.min(.033,clock.getDelta());if(started&&!won)updateMovement(dt);
- avatar.position.copy(player.position);avatar.position.y-=player.height/2-.05;avatar.rotation.y=player.yaw;
- const targetDistance=10.5,target=new THREE.Vector3(player.position.x,player.position.y+2.5,player.position.z);const camOffset=new THREE.Vector3(Math.sin(player.yaw)*targetDistance,6+player.pitch*8,Math.cos(player.yaw)*targetDistance);const desired=target.clone().add(camOffset);camera.position.lerp(desired,.08);camera.lookAt(target);
- renderer.render(scene,camera)
-}
-
+function animate(){requestAnimationFrame(animate);const dt=Math.min(.033,clock.getDelta());if(started&&!won)updateMovement(dt);avatar.position.copy(player.position);avatar.position.y-=player.height/2-.05;avatar.rotation.y=player.yaw;const targetDistance=10.5,target=new THREE.Vector3(player.position.x,player.position.y+2.5,player.position.z),camOffset=new THREE.Vector3(Math.sin(player.yaw)*targetDistance,6+player.pitch*8,Math.cos(player.yaw)*targetDistance),desired=target.clone().add(camOffset);camera.position.lerp(desired,.08);camera.lookAt(target);renderer.render(scene,camera)}
 init();
 </script>
 </body>
